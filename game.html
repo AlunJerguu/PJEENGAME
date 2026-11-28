@@ -218,7 +218,9 @@
     body.theme-match    { --accent: #7C5CBF; }  /* จับคู่: ม่วง */
     body.theme-arrange   { --accent: #1C86C9; }  /* เรียงประโยค: ฟ้า */
     body.theme-flip      { --accent: #E0556F; }  /* พลิกการ์ด: ชมพูอมแดง */
-    body.theme-speak     { --accent: #159895; }  /* ฝึกออกเสียง: เขียวอมฟ้า */
+    body.theme-speak     { --accent: #159895; }
+    body.theme-talk      { --accent: #B86A39; }  /* สนทนา: ส้มอุ่น */
+    body.theme-write     { --accent: #159895; }  /* คัดเขียน: เขียวอมฟ้า */
 
     /* แถบด้านบนระหว่างเล่น */
     .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -329,6 +331,41 @@
     .tile .t-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--c-hanzi); }
     .tile .t-pinyin { color: var(--c-pinyin); font-size: .72rem; line-height: 1.1; margin-top: 2px; }
 
+    /* เกมสนทนา */
+    .talk-scene { text-align: center; padding: 20px 16px; background: linear-gradient(145deg, #FFF 0%, #FFF7ED 100%); }
+    .talk-chat { display: flex; flex-direction: column; gap: 12px; min-height: 260px; max-height: min(58vh, 560px); overflow-y: auto; padding: 14px; background: linear-gradient(180deg, #FAFCFB, #F5F8F6); }
+    .chat-bubble { max-width: 88%; border-radius: 18px; padding: 11px 13px; box-shadow: 0 3px 10px rgba(29,43,42,.06); animation: qIn .24s ease-out both; }
+    .chat-bubble.npc { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+    .chat-bubble.player { align-self: flex-end; color: #fff; background: var(--accent); border-bottom-right-radius: 5px; }
+    .chat-name { font-size: .75rem; font-weight: 700; color: var(--accent); margin: 0 0 4px; }
+    .chat-bubble.player .chat-name { color: rgba(255,255,255,.82); }
+    .chat-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.15rem; font-weight: 700; line-height: 1.4; margin: 0; color: var(--c-hanzi); }
+    .chat-bubble.player .chat-hanzi { color: #fff; }
+    .chat-pinyin { font-size: .8rem; color: var(--c-pinyin); margin: 2px 0 0; }
+    .chat-bubble.player .chat-pinyin { color: rgba(255,255,255,.82); }
+    .chat-thai { font-size: .88rem; color: var(--muted); margin: 2px 0 0; }
+    .chat-bubble.player .chat-thai { color: rgba(255,255,255,.9); }
+    .chat-audio { margin-top: 7px; border: 0; border-radius: 999px; background: #FFF0E2; color: var(--accent); padding: 4px 10px; font-size: .82rem; }
+    .chat-bubble.player .chat-audio { background: #fff; color: var(--accent); }
+    .talk-feedback { font-size: .9rem; }
+    .talk-feedback p:last-child { margin-bottom: 0; }
+    .talk-speaker { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); background: #FFF0E2; border-radius: 999px; padding: 4px 11px; font-size: .82rem; font-weight: 700; margin-bottom: 10px; }
+    .talk-question { font-family: 'Noto Serif SC', serif; font-size: clamp(1.55rem, 6vw, 2rem); font-weight: 700; line-height: 1.45; margin: 0; color: var(--c-hanzi); }
+    .talk-pinyin { color: var(--c-pinyin); font-size: .95rem; margin: 4px 0 0; }
+    .talk-translation { color: var(--c-thai); margin: 5px 0 0; }
+    .talk-options { display: grid; gap: 10px; }
+    .talk-choice { align-items: flex-start; }
+    .talk-choice.selected { background: #E8F2EF; border-color: var(--jade); }
+    .talk-choice-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+    .talk-choice-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.15rem; font-weight: 700; color: var(--c-hanzi); line-height: 1.35; }
+    .talk-choice-pinyin { color: var(--c-pinyin); font-size: .8rem; }
+    .talk-choice-meaning { color: var(--c-mean); font-size: .88rem; }
+    .talk-feedback { border-radius: 14px; border: 1px solid var(--line); padding: 13px 14px; background: #fff; }
+    .talk-feedback.is-correct { background: #E8F2EF; border-color: #A8D2C8; }
+    .talk-feedback.is-wrong { background: #FBECEA; border-color: #E7B8B2; }
+    .talk-feedback-title { font-weight: 700; margin: 0 0 4px; }
+    .talk-reply-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.15rem; font-weight: 700; margin: 8px 0 0; color: var(--c-hanzi); }
+    .talk-reply-thai { color: var(--muted); font-size: .88rem; margin: 1px 0 0; }
     /* เกมจับคู่คำศัพท์ */
     .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .bcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -385,6 +422,17 @@
       100% { transform: scale(.58) rotate(-4deg); opacity: 0; background: #E8F7F1; border-color: #55B89E; box-shadow: 0 0 0 20px rgba(47, 157, 130, 0); }
     }
     @keyframes ring { from { opacity: .8; transform: scale(.92); } to { opacity: 0; transform: scale(1.55); } }
+    body.theme-write { --accent: #159895; }
+    .write-source { text-align: center; background: linear-gradient(145deg, #fff, #F3FAF7); }
+    .write-source .q-label { margin-bottom: 4px; }
+    .write-char { font-family: 'Noto Serif SC', serif; font-size: 3rem; font-weight: 700; color: var(--accent); margin: 0; line-height: 1.2; }
+    .write-context { font-family: 'Noto Serif SC', serif; font-size: 1.15rem; margin: 8px 0 0; color: var(--ink); }
+    .write-pinyin { margin: 2px 0 0; color: var(--c-pinyin); }
+    .write-meaning { margin: 2px 0 0; color: var(--c-mean); }
+    .write-pad { padding: 10px; }
+    #writeCanvas { display: block; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; touch-action: none; cursor: crosshair; }
+    #writeCanvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .write-hint { text-align: center; color: var(--muted); font-size: .88rem; margin: 10px 4px 0; }
     @media (prefers-reduced-motion: reduce) {
       .mcard, .mcard.matched, .mcard.matched::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
@@ -519,7 +567,7 @@
         <i class="bi bi-journal-plus"></i>
         <p class="empty-title">ยังมีคำในบทเรียนไม่พอ</p>
         <p class="empty-sub" id="needText"></p>
-        <a class="btn btn-seal" href="add.html">เพิ่มคำศัพท์</a>
+        <a class="btn btn-seal" id="needAddLink" href="add.html">เพิ่มคำศัพท์</a>
       </section>
 
       <section class="card-box" id="gameBody">
@@ -669,6 +717,41 @@
       <div class="visually-hidden" id="spFb" role="status" aria-live="polite"></div>
     </section>
 
+    <section id="vTalk" class="d-none">
+      <div class="hud"><span class="hud-step" id="talkStep"></span><span class="hud-score" id="talkScore"></span></div>
+      <div class="pbar" role="progressbar" aria-label="ความคืบหน้าบทสนทนา"><div class="pfill" id="talkFill"></div></div>
+      <div id="talkWrap">
+        <div class="talk-chat card-box" id="talkChat" aria-live="polite"></div>
+        <p class="q-ask">เลือกข้อความตอบกลับ</p>
+        <div class="talk-options" id="talkOptions"></div>
+
+
+      </div>
+    </section>
+    <section id="vWrite" class="d-none">
+      <div class="hud">
+        <span class="hud-step" id="wStep"></span>
+        <span class="hud-score" id="wScore"></span>
+      </div>
+      <div class="pbar" role="progressbar" aria-label="ความคืบหน้าการฝึกเขียน"><div class="pfill" id="wFill"></div></div>
+      <div id="wWrap">
+        <section class="card-box write-source">
+          <p class="q-label">คัดตัวอักษรตามแบบจาง ๆ</p>
+          <p class="write-char hanzi" id="wChar" lang="zh-CN"></p>
+          <p class="write-context hanzi" id="wContext" lang="zh-CN"></p>
+          <p class="write-pinyin" id="wPinyin"></p>
+          <p class="write-meaning" id="wMeaning"></p>
+        </section>
+        <div class="write-pad card-box mt-3">
+          <canvas id="writeCanvas" aria-label="พื้นที่เขียนอักษรจีน" tabindex="0"></canvas>
+          <p class="write-hint" id="wHint" role="status" aria-live="polite">เขียนตามตัวอย่างจาง ๆ ได้เลย ยังไม่ต้องกังวลเรื่องความสวย</p>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button type="button" class="btn-ghost" id="wClear"><i class="bi bi-eraser"></i> เขียนใหม่</button>
+          <button type="button" class="btn btn-seal flex-fill" id="wNext">เขียนเสร็จ ตัวถัดไป</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ================= [เฉพาะหน้า] ป๊อบอัพสรุปผล ================= -->
@@ -899,7 +982,8 @@
         speakGood:      () => seq([[784, 0, .09, 'sine', .15], [1047, .08, .09, 'sine', .15], [1397, .16, .18, 'sine', .16]]),
         speakMid:       () => tone(520, 0, .12, 'triangle', .1),
         speakLow:       () => tone(196, 0, .18, 'sawtooth', .11),
-        speakWin:       () => seq([[587, 0, .1, 'sine', .14], [784, .09, .1, 'sine', .14], [988, .18, .1, 'sine', .14], [1319, .27, .22, 'sine', .17]])
+        speakWin:       () => seq([[587, 0, .1, 'sine', .14], [784, .09, .1, 'sine', .14], [988, .18, .1, 'sine', .14], [1319, .27, .22, 'sine', .17]]),
+        talkWin:        () => seq([[523, 0, .09, 'sine', .13], [659, .09, .09, 'sine', .13], [784, .18, .15, 'sine', .15]])
       };
 
       // สลับสีเอกลักษณ์ประจำเกม (คลาส theme-xxx บน body เปลี่ยนตัวแปร --accent)
@@ -931,7 +1015,13 @@
       const CJK_RE = /[\u4e00-\u9fff]/;
       const cjkChars = s => String(s || '').match(/[\u4e00-\u9fff]/g) || [];
       const arrangeEligible = list => list.filter(i => cjkChars(i.hanzi).length >= 2);   // เล่นได้ต้องมีอักษรจีน 2 ตัวขึ้นไป (ถึงจะมีอะไรให้เรียง)
-
+      const writingUnits = list => {
+        const byChar = new Map();
+        list.forEach(item => cjkChars(item.hanzi).forEach(char => {
+          if (!byChar.has(char)) byChar.set(char, { char, item });
+        }));
+        return [...byChar.values()];
+      };
       /* ----- อ่านข้อมูลจากบทเรียน จัดเป็นชุด ----- */
       function loadData() {
         const sets = read(KEY_SETS);
@@ -974,7 +1064,7 @@
       }
 
       /* ===================== สลับหน้าจอ ===================== */
-      const VIEWS = ['vMenu', 'vSetup', 'vPlay', 'vMatch', 'vArrange', 'vFlip', 'vSpeak'];
+      const VIEWS = ['vMenu', 'vSetup', 'vPlay', 'vMatch', 'vArrange', 'vFlip', 'vSpeak', 'vTalk', 'vWrite'];
       const show = id => {
         VIEWS.forEach(v => $(v).classList.toggle('d-none', v !== id));
         window.scrollTo(0, 0);
@@ -1016,13 +1106,54 @@
         });
         resModal.show();
         burstConfetti($('resSeal').parentElement);
-        const winSound = lastRun && { quiz: 'quizWin', match: 'matchWin', arrange: 'arrangeWin', flip: 'flipWin', speak: 'speakWin' }[lastRun.id];
+        const winSound = lastRun && { quiz: 'quizWin', match: 'matchWin', arrange: 'arrangeWin', flip: 'flipWin', speak: 'speakWin', talk: 'talkWin', write: 'speakWin' }[lastRun.id];
         if (winSound && Sound[winSound]) Sound[winSound]();
       }
 
+      const TALK_SCENARIOS = read('pjee_stories')
+        .filter(s => s && s.type === 'dialogue' && s.id && Array.isArray(s.turns) && s.turns.length)
+        .map(s => ({
+          id: s.id, name: s.title || 'บทสนทนาของฉัน', speaker: s.speaker || 'คู่สนทนา', glyph: '聊',
+          turns: s.turns.map(t => ({
+            q: t.q, py: t.py, th: t.th,
+            options: (t.options || []).map(o => ({
+              h: o.h, py: o.py, th: o.th, ok: true,
+              reply: t.reply || '', replyPy: t.replyPy || '', replyTh: t.replyTh || ''
+            }))
+          }))
+        }));
       /* ===================== รายการเกม (เพิ่มเกมใหม่ตรงนี้) ===================== */
       const GAMES = {
-        quiz: {
+        write: {
+          glyph: '写', title: 'คัดเขียนอักษรจีน',
+          desc: 'เลือกคำศัพท์หรือประโยคที่มี แล้วฝึกคัดอักษรจีนทีละตัวบนกระดาษดิจิทัล',
+          countLabel: 'จำนวนตัว', unit: 'ตัว', counts: [5, 10, 15], defCount: 10,
+          minDistinct: 0,
+          ready: d => writingUnits(d.items).length > 0,
+          need: () => 'เพิ่มคำศัพท์หรือประโยคที่มีอักษรจีนก่อน แล้วกลับมาฝึกเขียนได้เลย',
+          info: (pool, count) => {
+            const n = writingUnits(pool).length;
+            return n
+              ? { text: 'ฝึกคัดได้ ' + Math.min(count, n) + ' ตัว จากอักษรจีนไม่ซ้ำ ' + n + ' ตัว เขียนตามแบบจาง ๆ ด้วยนิ้วหรือเมาส์ เล่นตามจังหวะตัวเอง', ok: true }
+              : { text: 'ชุดนี้ยังไม่มีอักษรจีนให้ฝึก ลองเลือกชุดอื่น', ok: false };
+          },
+          start: opts => startWrite(opts)
+        },
+        talk: {
+          glyph: '聊', title: 'สนทนาถามตอบ',
+          desc: 'เล่นบทสนทนาที่คุณเพิ่มไว้ในบทเรียน เลือกข้อความตอบ แล้วคุยต่อในหน้าตาแชต',
+          countLabel: 'จำนวนบท', unit: 'บท', counts: [1], defCount: 1, minDistinct: 0,
+          scopes: TALK_SCENARIOS, scopeLabel: 'เลือกบทสนทนา',
+          ready: () => TALK_SCENARIOS.length > 0,
+          need: () => 'ยังไม่มีบทสนทนา ไปเพิ่มบทสนทนาในหน้าเพิ่มก่อน แล้วกลับมาเล่นได้เลย',
+          info: () => {
+            const scene = TALK_SCENARIOS.find(x => x.id === $('scope').value);
+            return scene
+              ? { text: 'บทสนทนา “' + scene.name + '” มี ' + scene.turns.length + ' ช่วง เล่นได้ตามจังหวะของคุณ ไม่มีจับเวลา', ok: true }
+              : { text: 'เพิ่มบทสนทนาในหน้าเพิ่มก่อนเริ่มเล่น', ok: false };
+          },
+          start: opts => startTalk(opts)
+        },        quiz: {
           glyph: '问', title: 'ตอบคำถาม',
           desc: 'ดูอักษรจีนและพินอิน แล้วเลือกความหมายไทยที่ถูกจาก 4 ตัวเลือก แอปอ่านออกเสียงให้ฟังอัตโนมัติทุกข้อ มีเวลานับถอยหลัง ตอบถูกได้เวลาเพิ่ม',
           countLabel: 'จำนวนข้อ', unit: 'ข้อ', counts: [5, 10, 15], defCount: 10,
@@ -1144,14 +1275,18 @@
         $('needMore').classList.toggle('d-none', ok);
         $('gameBody').classList.toggle('d-none', !ok);
         $('needText').textContent = g.need(D.items.length);
+        $('needAddLink').textContent = curGame === 'talk' ? 'เพิ่มบทสนทนา' : 'เพิ่มคำศัพท์';
         if (!ok) return;
 
         const sel = $('scope'), prev = sel.value;
         sel.replaceChildren();
         const add = (v, t) => { const o = el('option', '', t); o.value = v; sel.append(o); };
-        add('all', `ทุกชุด (${D.items.length} รายการ)`);
-        D.groups.forEach(x => add(x.id, `${x.name} (${x.items.length})`));
-        sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'all';
+        if (g.scopes) g.scopes.forEach(x => add(x.id, x.name));
+        else {
+          add('all', 'ทุกชุด (' + D.items.length + ' รายการ)');
+          D.groups.forEach(x => add(x.id, x.name + ' (' + x.items.length + ')'));
+        }
+        sel.value = [...sel.options].some(o => o.value === prev) ? prev : (g.scopes ? g.scopes[0].id : 'all');
         updateInfo();
       }
 
@@ -1162,6 +1297,7 @@
         $('setGlyph').textContent = g.glyph;
         $('setTitle').textContent = g.title;
         $('setDesc').textContent = g.desc;
+        document.querySelector('label[for=scope]').textContent = g.scopeLabel || 'เล่นจาก';
         $('cntLabel').textContent = g.countLabel;
 
         const seg = $('cntSeg');
@@ -1186,6 +1322,7 @@
 
       /* ===================== หยุดตัวจับเวลา/เสียงทั้งหมด ===================== */
       let quizTimer = null, matchTimer = null, arrangeTimer = null, flipTimer = null, speakTimer = null;
+      let wg = null;
       function stopAll() {
         clearInterval(quizTimer);    quizTimer = null;
         clearInterval(matchTimer);   matchTimer = null;
@@ -1197,6 +1334,8 @@
         if (ag) ag.over = true;
         if (fg) fg.over = true;
         if (sg) sg.over = true;
+        if (tg) tg.over = true;
+        if (wg) wg.over = true;
         stopRecognition();
         if (canSpeak) speechSynthesis.cancel();
       }
@@ -2027,6 +2166,7 @@
       }
 
       let sg = null;
+      let tg = null;
       let curRecog = null;
       function stopRecognition() {
         if (curRecog) {
@@ -2189,6 +2329,242 @@
         });
       }
 
+      /* ===================== เกม: คัดเขียนอักษรจีน ===================== */
+      function startWrite(opts) {
+        stopAll(); setTheme('write');
+        D = loadData();
+        const units = shuffle(writingUnits(poolFor(opts.scope))).slice(0, opts.count);
+        if (!units.length) { openSetup('write'); return; }
+        lastRun = { id: 'write', opts };
+        wg = { units, i: 0, written: 0, strokes: [], activePointer: null, over: false, t0: Date.now() };
+        show('vWrite');
+        renderWrite();
+      }
+
+      function renderWrite() {
+        if (!wg || wg.over) return;
+        const g = wg, unit = g.units[g.i];
+        g.strokes = [];
+        g.activePointer = null;
+        $('wStep').textContent = 'ตัวที่ ' + (g.i + 1) + ' / ' + g.units.length;
+        $('wScore').textContent = 'เขียนแล้ว ' + g.written;
+        $('wFill').style.width = (g.i / g.units.length * 100) + '%';
+        $('wChar').textContent = unit.char;
+        $('wContext').textContent = unit.item.hanzi;
+        $('wPinyin').textContent = unit.item.pinyin || '';
+        $('wMeaning').textContent = unit.item.meaning || '';
+        $('writeCanvas').setAttribute('aria-label', 'เขียนตัวอักษรจีน ' + unit.char);
+        $('wHint').textContent = 'ลากตามตัวอักษรจาง ๆ ได้เลย แล้วกด “เขียนเสร็จ” เมื่อต้องการไปต่อ';
+        $('wNext').textContent = g.i === g.units.length - 1 ? 'เขียนเสร็จ ดูผล' : 'เขียนเสร็จ ตัวถัดไป';
+        drawWritePad();
+      }
+
+      function drawWritePad() {
+        if (!wg || wg.over) return;
+        const canvas = $('writeCanvas');
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const pixels = Math.round(rect.width * dpr);
+        if (canvas.width !== pixels || canvas.height !== pixels) {
+          canvas.width = pixels;
+          canvas.height = pixels;
+        }
+        const ctx = canvas.getContext('2d');
+        const scale = pixels / rect.width;
+        const size = rect.width;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, size, size);
+
+        // ตารางคัดอักษรแบบช่อง田字格
+        ctx.strokeStyle = '#DCE6E1';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 6]);
+        [[.5, 0, .5, 1], [0, .5, 1, .5], [0, 0, 1, 1], [1, 0, 0, 1]].forEach(line => {
+          ctx.beginPath();
+          ctx.moveTo(line[0] * size, line[1] * size);
+          ctx.lineTo(line[2] * size, line[3] * size);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(89, 116, 105, .20)';
+        ctx.font = '700 ' + Math.floor(size * .62) + 'px "Noto Serif SC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(wg.units[wg.i].char, size / 2, size / 2);
+
+        ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#159895';
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = Math.max(4, size * .018);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        wg.strokes.forEach(points => {
+          if (!points.length) return;
+          ctx.beginPath();
+          ctx.moveTo(points[0].x * size, points[0].y * size);
+          points.slice(1).forEach(point => ctx.lineTo(point.x * size, point.y * size));
+          if (points.length === 1) {
+            ctx.arc(points[0].x * size, points[0].y * size, Math.max(2, size * .009), 0, Math.PI * 2);
+            ctx.fill();
+          } else ctx.stroke();
+        });
+      }
+
+      const writeCanvas = $('writeCanvas');
+      const writePoint = event => {
+        const rect = writeCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+        };
+      };
+      writeCanvas.addEventListener('pointerdown', event => {
+        if (!wg || wg.over) return;
+        event.preventDefault();
+        writeCanvas.setPointerCapture(event.pointerId);
+        wg.activePointer = event.pointerId;
+        wg.strokes.push([writePoint(event)]);
+        drawWritePad();
+      });
+      writeCanvas.addEventListener('pointermove', event => {
+        if (!wg || wg.over || wg.activePointer !== event.pointerId) return;
+        event.preventDefault();
+        wg.strokes[wg.strokes.length - 1].push(writePoint(event));
+        drawWritePad();
+      });
+      const endWriteStroke = event => {
+        if (wg && wg.activePointer === event.pointerId) wg.activePointer = null;
+      };
+      writeCanvas.addEventListener('pointerup', endWriteStroke);
+      writeCanvas.addEventListener('pointercancel', endWriteStroke);
+      window.addEventListener('resize', () => { if (wg && !wg.over) drawWritePad(); });
+
+      $('wClear').addEventListener('click', () => {
+        if (!wg || wg.over) return;
+        wg.strokes = [];
+        $('wHint').textContent = 'ล้างกระดานแล้ว ลองเขียนตามแบบอีกครั้งได้เลย';
+        drawWritePad();
+      });
+      $('wNext').addEventListener('click', () => {
+        const g = wg;
+        if (!g || g.over) return;
+        if (!g.strokes.length) {
+          $('wHint').textContent = 'ลองเขียนอักษรลงในช่องก่อน แล้วค่อยไปตัวถัดไป';
+          return;
+        }
+        g.written++;
+        g.i++;
+        if (g.i >= g.units.length) finishWrite(g);
+        else renderWrite();
+      });
+
+      function finishWrite(g) {
+        if (wg !== g || g.over) return;
+        g.over = true;
+        const total = g.units.length;
+        const durationSec = Math.max(1, Math.round((Date.now() - g.t0) / 1000));
+        const saved = saveHistory({
+          mode: 'write', total, planned: total, correct: g.written, wrong: 0,
+          durationSec, wrongItemIds: []
+        });
+        $('wFill').style.width = '100%';
+        showResult({
+          title: 'ฝึกคัดเขียนเสร็จแล้ว', glyph: '写',
+          main: g.written, sub: '/ ' + total + ' ตัว',
+          msg: 'คัดครบทุกตัวแล้ว เยี่ยมมาก!',
+          time: 'ใช้เวลา ' + fmtTime(durationSec),
+          saved, wrongs: [], wrongLabel: 'ตัวอักษรที่ควรฝึกซ้ำ'
+        });
+      }
+      /* ===================== เกม: สนทนาถามตอบ ===================== */
+      function startTalk(opts) {
+        stopAll(); setTheme('talk');
+        const scene = TALK_SCENARIOS.find(x => x.id === opts.scope) || TALK_SCENARIOS[0];
+        lastRun = { id: 'talk', opts: { scope: scene.id, count: 1 } };
+        $('talkChat').replaceChildren();
+        if (tg && tg.advanceTimer) clearTimeout(tg.advanceTimer);
+        tg = { scene, i: 0, correct: 0, answered: false, over: false, advanceTimer: null, promptTurn: -1, t0: Date.now() };
+        show('vTalk'); renderTalk();
+      }
+      function appendTalkBubble(name, side, hanzi, pinyin, thai, audioText) {
+        const bubble = el('article', 'chat-bubble ' + side);
+        bubble.append(el('p', 'chat-name', name));
+        const text = el('p', 'chat-hanzi', hanzi); text.lang = 'zh-CN'; bubble.append(text);
+        if (pinyin) bubble.append(el('p', 'chat-pinyin', pinyin));
+        if (thai) bubble.append(el('p', 'chat-thai', thai));
+        if (canSpeak && (audioText || hanzi)) {
+          const listen = el('button', 'chat-audio speak-btn');
+          listen.type = 'button'; listen.innerHTML = '<i class="bi bi-volume-up"></i> ฟัง';
+          listen.setAttribute('aria-label', 'ฟังเสียงข้อความของ' + name);
+          listen.addEventListener('click', () => speak(audioText || hanzi, listen));
+          bubble.append(listen);
+        }
+        $('talkChat').append(bubble);
+        $('talkChat').scrollTop = $('talkChat').scrollHeight;
+      }
+      function renderTalk() {
+        if (!tg || tg.over) return;
+        const turn = tg.scene.turns[tg.i];
+        $('talkStep').textContent = 'ช่วงที่ ' + (tg.i + 1) + ' / ' + tg.scene.turns.length;
+        $('talkScore').textContent = 'ตอบแล้ว ' + tg.correct;
+        $('talkFill').style.width = (tg.i / tg.scene.turns.length * 100) + '%';
+        if (tg.promptTurn !== tg.i) {
+          appendTalkBubble(tg.scene.speaker, 'npc', turn.q, turn.py, turn.th, turn.q);
+          tg.promptTurn = tg.i;
+        }
+
+
+
+        const list = $('talkOptions'); list.replaceChildren();
+        turn.options.forEach((option, idx) => {
+          const button = el('button', 'choice talk-choice'); button.type = 'button'; button.dataset.idx = idx;
+          const copy = el('span', 'talk-choice-copy');
+          copy.append(el('span', 'talk-choice-hanzi', option.h), el('span', 'talk-choice-pinyin', option.py), el('span', 'talk-choice-meaning', option.th));
+          button.append(el('span', 'choice-tag', TAGS[idx]), copy); list.append(button);
+        });
+        $('talkWrap').classList.remove('enter'); void $('talkWrap').offsetWidth; $('talkWrap').classList.add('enter');
+      }
+      function answerTalk(index) {
+        const g = tg; if (!g || g.over || g.answered) return;
+        const turn = g.scene.turns[g.i], selected = turn.options[index]; if (!selected) return;
+        g.answered = true; g.correct++;
+        [...$('talkOptions').children].forEach((button, i) => {
+          button.disabled = true;
+          if (i === index) button.classList.add('selected');
+        });
+        $('talkScore').textContent = 'ตอบแล้ว ' + g.correct; pop($('talkScore'));
+        if (Sound.quizCorrect) Sound.quizCorrect();
+        appendTalkBubble('คุณ', 'player', selected.h, selected.py, selected.th);
+        if (selected.reply) appendTalkBubble(g.scene.speaker, 'npc', selected.reply, selected.replyPy || '', selected.replyTh, selected.reply);
+        if (g.advanceTimer) clearTimeout(g.advanceTimer);
+        g.advanceTimer = setTimeout(() => {
+          if (tg !== g || g.over) return;
+          g.i++;
+          if (g.i >= g.scene.turns.length) finishTalk(g);
+          else { g.answered = false; renderTalk(); }
+        }, 3000);
+      }
+      $('talkOptions').addEventListener('click', e => {
+        const button = e.target.closest('.talk-choice'); if (button) answerTalk(+button.dataset.idx);
+      });
+      function finishTalk(g) {
+        if (tg !== g || g.over) return;
+        g.over = true;
+        const total = g.scene.turns.length;
+        const durationSec = Math.max(1, Math.round((Date.now() - g.t0) / 1000));
+
+        const saved = saveHistory({ mode: 'talk', scenarioId: g.scene.id, scenarioName: g.scene.name, total, planned: total, correct: g.correct, wrong: 0, durationSec, wrongItemIds: [] });
+        $('talkFill').style.width = '100%';
+        showResult({
+          title: 'จบบทสนทนาแล้ว', glyph: g.scene.glyph, main: g.correct, sub: '/ ' + total + ' ช่วง',
+          msg: 'ตอบครบทุกช่วง เยี่ยมมาก!',
+          time: 'สถานการณ์ ' + g.scene.name + ' · ใช้เวลา ' + fmtTime(durationSec),
+          saved, wrongs: [], wrongLabel: 'คำตอบที่ควรทบทวน'
+        });
+      }
       /* ----- เริ่มต้น / อัปเดตเมื่อข้อมูลเปลี่ยน ----- */
       window.addEventListener('storage', e => {
         if ((e.key === KEY_ITEMS || e.key === KEY_SETS) && !$('vSetup').classList.contains('d-none')) refreshSetup();
