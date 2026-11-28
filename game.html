@@ -330,41 +330,64 @@
     .tile .t-pinyin { color: var(--c-pinyin); font-size: .72rem; line-height: 1.1; margin-top: 2px; }
 
     /* เกมจับคู่คำศัพท์ */
-    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .bcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .bcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .mcard {
-      position: relative;
-      width: 100%; min-height: 60px; text-align: left;
+      position: relative; isolation: isolate; overflow: hidden;
+      width: 100%; min-height: 70px; text-align: left;
       display: flex; flex-direction: column; justify-content: center;
-      background: #fff; color: var(--ink);
-      border: 1.5px solid var(--line); border-radius: 14px; padding: .6rem .8rem;
-      transition: border-color .2s, background .2s, transform .12s;
+      color: var(--ink); border: 1.5px solid transparent;
+      border-radius: 20px; padding: .72rem .85rem;
+      box-shadow: 0 5px 14px rgba(40, 35, 70, .08), inset 0 1px 0 rgba(255,255,255,.9);
+      transition: border-color .22s, background .22s, box-shadow .22s, transform .22s;
+      -webkit-tap-highlight-color: transparent;
     }
-    .mcard:hover:not(:disabled) { border-color: var(--accent); }
-    .mcard:active:not(:disabled) { transform: scale(.98); }
-    .mcard:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+    .mcard::before {
+      content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+      opacity: .55; background: radial-gradient(ellipse at 100% 0%, rgba(255,255,255,.95), transparent 58%);
+    }
+    .mcard[data-side="L"] { background: linear-gradient(145deg, #fff 8%, #F2EEFF 100%); border-color: #E1D8FA; }
+    .mcard[data-side="R"] { background: linear-gradient(145deg, #fff 8%, #E9F8F5 100%); border-color: #CDEBE4; }
+    .mcard[data-side="L"]::after, .mcard[data-side="R"]::after {
+      content: ''; position: absolute; left: 0; top: 15%; bottom: 15%; width: 4px;
+      border-radius: 0 5px 5px 0; pointer-events: none; opacity: .75;
+    }
+    .mcard[data-side="L"]::after { background: linear-gradient(180deg, #A78BFA, #7C5CBF); }
+    .mcard[data-side="R"]::after { background: linear-gradient(180deg, #65C7B2, #2F9B88); }
+    .mcard:hover:not(:disabled) {
+      transform: translateY(-2px); border-color: var(--accent);
+      box-shadow: 0 9px 20px rgba(69, 52, 117, .14), inset 0 1px 0 #fff;
+    }
+    .mcard:active:not(:disabled) { transform: translateY(0) scale(.98); }
+    .mcard:focus-visible { outline: 3px solid var(--jade); outline-offset: 3px; }
     .mcard:disabled { color: var(--ink); cursor: default; }
-    .mcard.sel { border-color: var(--accent); background: #F2EEFB; }
-    .mcard.bad { border-color: var(--seal); background: #FBECEA; animation: shake .35s; }
+    .mcard.sel {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 9px 20px rgba(69, 52, 117, .15);
+    }
+    .mcard.bad { border-color: var(--seal); background: linear-gradient(145deg, #FFF 0%, #FBECEA 100%); box-shadow: 0 0 0 3px rgba(190, 74, 62, .12); animation: shake .35s; }
     .mc-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.35rem; font-weight: 700; line-height: 1.3; word-break: break-word; color: var(--c-hanzi); }
     .mcard.is-sentence .mc-hanzi { font-size: 1.05rem; }
     .mc-pinyin { color: var(--c-pinyin); font-size: .85rem; word-break: break-word; }
     .mc-thai   { color: var(--c-thai); font-size: .85rem; word-break: break-word; }
     .mc-meaning { color: var(--c-mean); font-weight: 500; word-break: break-word; }
 
-    /* จับคู่ถูก: การ์ดเรืองขึ้นเล็กน้อย แล้วหดและจางหายไป (ช่องเดิมยังอยู่ ตำแหน่งการ์ดอื่นไม่ขยับ) */
-    .mcard.matched { pointer-events: none; animation: vanish .6s cubic-bezier(.4, 0, .2, 1) forwards; }
+    /* จับคู่ถูก: เรืองแสง ปล่อยวงแหวน แล้วหดหาย ก่อนการ์ดที่เหลือเลื่อนขึ้น */
+    .mcard.matched { pointer-events: none; animation: vanish .68s cubic-bezier(.2, .75, .25, 1) forwards; }
     .mcard.matched::after {
-      content: ''; position: absolute; inset: -1px; border-radius: 14px;
-      border: 2px solid var(--jade); pointer-events: none;
-      animation: ring .6s ease-out forwards;
+      content: ''; position: absolute; inset: -2px; z-index: 1; border-radius: 20px;
+      border: 2px solid #55B89E; pointer-events: none;
+      animation: ring .68s ease-out forwards;
     }
     @keyframes vanish {
-      0%   { transform: scale(1);    opacity: 1; background: #E8F2EF; border-color: var(--jade); box-shadow: 0 0 0 0 rgba(47, 125, 109, .3); }
-      30%  { transform: scale(1.06); opacity: 1; background: #E8F2EF; border-color: var(--jade); box-shadow: 0 0 0 5px rgba(47, 125, 109, .18); }
-      100% { transform: scale(.55) rotate(-3deg); opacity: 0; background: #E8F2EF; border-color: var(--jade); box-shadow: 0 0 0 0 rgba(47, 125, 109, 0); }
+      0%   { transform: scale(1); opacity: 1; background: #E8F7F1; border-color: #55B89E; box-shadow: 0 0 0 0 rgba(47, 157, 130, .32); }
+      24%  { transform: scale(1.055); opacity: 1; background: #E8F7F1; border-color: #55B89E; box-shadow: 0 0 0 7px rgba(47, 157, 130, .18), 0 10px 24px rgba(47, 157, 130, .22); }
+      100% { transform: scale(.58) rotate(-4deg); opacity: 0; background: #E8F7F1; border-color: #55B89E; box-shadow: 0 0 0 20px rgba(47, 157, 130, 0); }
     }
-    @keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.45); } }
+    @keyframes ring { from { opacity: .8; transform: scale(.92); } to { opacity: 0; transform: scale(1.55); } }
+    @media (prefers-reduced-motion: reduce) {
+      .mcard, .mcard.matched, .mcard.matched::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
 
     /* เกมพลิกการ์ดจำตำแหน่ง */
     .fboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
