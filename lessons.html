@@ -206,7 +206,14 @@
       overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     }
 
-    /* หน้าอ่านเนื้อเรื่อง */
+    .lesson-chat { display: flex; flex-direction: column; gap: 10px; }
+    .lesson-chat-bubble { max-width: 90%; border-radius: 16px; padding: 10px 13px; border: 1px solid var(--line); background: #fff; }
+    .lesson-chat-bubble.npc { align-self: flex-start; border-bottom-left-radius: 5px; }
+    .lesson-chat-bubble.player { align-self: flex-end; background: #E9F4F0; border-color: #CEE3DB; border-bottom-right-radius: 5px; }
+    .lesson-chat-name { font-size: .76rem; font-weight: 700; color: var(--jade); margin: 0 0 3px; }
+    .lesson-chat-hanzi { font-family: 'Noto Serif SC', serif; font-size: 1.12rem; font-weight: 700; margin: 0; color: var(--c-hanzi); }
+    .lesson-chat-pinyin { color: var(--c-pinyin); font-size: .82rem; margin: 2px 0 0; }
+    .lesson-chat-thai { color: var(--muted); font-size: .88rem; margin: 2px 0 0; }    /* หน้าอ่านเนื้อเรื่อง */
     .story-hanzi {
       font-family: 'Noto Serif SC', serif; font-size: 1.5rem; line-height: 1.9;
       white-space: pre-wrap; word-break: break-word; margin: 0; color: var(--c-hanzi);
@@ -334,7 +341,7 @@
         <input class="btn-check" type="radio" name="toptab" id="tabWords" value="words" checked>
         <label for="tabWords">ชุดคำศัพท์</label>
         <input class="btn-check" type="radio" name="toptab" id="tabStories" value="stories">
-        <label for="tabStories">เรื่องที่แต่ง</label>
+        <label for="tabStories">เรื่อง / บทสนทนา</label>
       </div>
     </div>
 
@@ -674,7 +681,7 @@
 
       /* ----- อ่านรายการเรื่องที่แต่ง ----- */
       function buildStories() {
-        const stories = read(KEY_STORIES).filter(s => s && s.id && String(s.hanzi || '').trim());
+        const stories = read(KEY_STORIES).filter(s => s && s.id && (String(s.hanzi || '').trim() || (s.type === 'dialogue' && Array.isArray(s.turns) && s.turns.length > 0)));
         return { stories, total: stories.length };
       }
 
@@ -686,7 +693,7 @@
       const matchStoryQ = s => {
         const q = norm(state.q.trim());
         if (!q) return true;
-        return norm([s.title, s.hanzi, s.pinyin, s.thaiReading, s.meaning].join(' ')).includes(q);
+        return norm([s.title, s.hanzi, s.pinyin, s.thaiReading, s.meaning, JSON.stringify(s.turns || [])].join(' ')).includes(q);
       };
 
       /* ----- สร้างการ์ด ----- */
@@ -737,7 +744,7 @@
         top.append(el('span', 'set-name', s.title || 'เรื่องไม่มีชื่อ'), chev);
 
         const meta = el('div', 'set-meta');
-        meta.append(el('span', 'set-count', cjkCount(s.hanzi) + ' ตัวอักษร'));
+        meta.append(el('span', 'set-count', s.type === 'dialogue' ? 'บทสนทนา · ' + (s.turns || []).length + ' ช่วง' : cjkCount(s.hanzi) + ' ตัวอักษร'));
 
         const excerpt = el('p', 'story-excerpt hanzi', s.hanzi || '');
         excerpt.lang = 'zh-CN';
@@ -830,7 +837,28 @@
       const splitHanziSegs  = text => splitSegs(text, '，。！？；、');
       const splitLatinSegs  = text => splitSegs(text, ',.!?;');
 
+      function dialogueDetailNodes(s) {
+        const wrap = el('section', 'lesson-chat');
+        (s.turns || []).forEach(turn => {
+          const question = el('article', 'lesson-chat-bubble npc');
+          question.append(el('p', 'lesson-chat-name', s.speaker || 'คู่สนทนา'));
+          const q = el('p', 'lesson-chat-hanzi', turn.q || ''); q.lang = 'zh-CN'; question.append(q);
+          if (turn.py) question.append(el('p', 'lesson-chat-pinyin', turn.py));
+          if (turn.th) question.append(el('p', 'lesson-chat-thai', turn.th));
+          wrap.append(question);
+          (turn.options || []).forEach((option, index) => {
+            const answer = el('article', 'lesson-chat-bubble player');
+            answer.append(el('p', 'lesson-chat-name', 'ตัวเลือก ' + (index + 1)));
+            const a = el('p', 'lesson-chat-hanzi', option.h || ''); a.lang = 'zh-CN'; answer.append(a);
+            if (option.py) answer.append(el('p', 'lesson-chat-pinyin', option.py));
+            if (option.th) answer.append(el('p', 'lesson-chat-thai', option.th));
+            wrap.append(answer);
+          });
+        });
+        return [wrap];
+      }
       function storyDetailNodes(s) {
+        if (s.type === 'dialogue') return dialogueDetailNodes(s);
         const out = [];
         const hanziFull = s.hanzi || '';
         const hanziSegs  = splitHanziSegs(hanziFull);
@@ -1002,7 +1030,10 @@
         } else if (route.mode === 'story') {
           // ----- มุมมองอ่านเรื่อง -----
           $('stTitle').textContent = storyMatch.title || 'เรื่องไม่มีชื่อ';
-          $('stSub').textContent = `${cjkCount(storyMatch.hanzi)} ตัวอักษร`;
+          $('stSub').textContent = storyMatch.type === 'dialogue'
+            ? 'บทสนทนา · ' + (storyMatch.turns || []).length + ' ช่วง'
+            : cjkCount(storyMatch.hanzi) + ' ตัวอักษร';
+          $('editStoryBtn').classList.toggle('d-none', storyMatch.type === 'dialogue');
           nodes = storyDetailNodes(storyMatch);
         } else if (route.tab === 'stories') {
           // ----- มุมมองรวม: เรื่องที่แต่ง -----
@@ -1029,9 +1060,9 @@
           $('emptyNone').classList.add('d-none');
         } else if (route.mode === 'overview' && route.tab === 'stories') {
           $('emptyIcon').className = 'bi bi-pencil-square';
-          $('emptyTitle').textContent = 'ยังไม่มีเรื่องที่แต่ง';
-          $('emptySub').textContent = 'แต่งเรื่องแรกในหน้าเพิ่ม แล้วเรื่องจะมาอยู่ที่นี่';
-          $('emptyLink').textContent = 'แต่งเรื่องแรก';
+          $('emptyTitle').textContent = 'ยังไม่มีเรื่องหรือบทสนทนา';
+          $('emptySub').textContent = 'เพิ่มเรื่องหรือแต่งบทสนทนาในหน้าเพิ่ม แล้วเนื้อหาจะมาอยู่ที่นี่';
+          $('emptyLink').textContent = 'เพิ่มเรื่องหรือบทสนทนา';
           $('emptyAll').classList.toggle('d-none', totalStories !== 0);
           $('emptyNone').classList.toggle('d-none', totalStories === 0 || nodes.length !== 0);
         } else {
