@@ -164,7 +164,10 @@
     .back:hover { color: var(--ink); }
     .back:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; border-radius: 6px; }
 
-    /* ฟอร์มทั่วไป (ใช้ทั้งฟอร์มวางคำและฟอร์มแต่งเนื้อเรื่อง) */
+    .dialogue-turn { background: linear-gradient(145deg, #fff, #F8FAF8); }
+    .dialogue-option { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: #fff; }
+    .dialogue-option:last-child { margin-bottom: 0; }
+    .dialogue-option .form-check { margin-bottom: 8px; }    /* ฟอร์มทั่วไป (ใช้ทั้งฟอร์มวางคำและฟอร์มแต่งเนื้อเรื่อง) */
     .field { margin-bottom: 14px; }
     .field-label { font-weight: 500; margin-bottom: 4px; display: block; }
     .field-opt   { color: var(--muted); font-weight: 400; font-size: .85rem; }
@@ -265,7 +268,14 @@
           </div>
           <i class="bi bi-chevron-right chev" aria-hidden="true"></i>
         </button>
-      </div>
+        <button type="button" class="card-box choicecard" id="goDialogue">
+          <div class="seal hanzi" aria-hidden="true">聊</div>
+          <div class="min-w-0">
+            <p class="choice-title">แต่งบทสนทนา</p>
+            <p class="choice-desc">เพิ่มบทสนทนาพร้อมตัวเลือกคำตอบ ไว้เล่นในเกมสนทนาและเปิดดูในบทเรียน</p>
+          </div>
+          <i class="bi bi-chevron-right chev" aria-hidden="true"></i>
+        </button>      </div>
     </section>
 
     <!-- ===== 2) เพิ่มคำศัพท์ / ประโยค (วางทีละชุด) ===== -->
@@ -361,6 +371,34 @@
       </form>
     </section>
 
+    <section id="vDialogue" class="d-none">
+      <button type="button" class="back" id="backFromDialogue"><i class="bi bi-chevron-left"></i> เลือกสิ่งที่จะเพิ่ม</button>
+      <div class="mb-3">
+        <h1 class="page-title">เพิ่มบทสนทนา</h1>
+        <p class="page-sub">ตั้งหัวข้อ แล้ววางบทสนทนาที่เตรียมไว้ทั้งชุด บทสนทนาที่บันทึกจะอยู่ในบทเรียนและเลือกเล่นได้ในเกมแชต</p>
+      </div>
+      <form id="dialogueForm" class="card-box" novalidate autocomplete="off">
+        <div class="field">
+          <label class="field-label" for="dialogueTitle">หัวข้อบทสนทนา</label>
+          <input class="form-control" id="dialogueTitle" maxlength="60" placeholder="เช่น ซื้อของในร้านค้า">
+        </div>
+        <div class="field">
+          <label class="field-label" for="dialogueText">วางบทสนทนาที่นี่</label>
+          <textarea class="form-control grow" id="dialogueText" rows="16" spellcheck="false" placeholder="แม่ค้า | 你好！欢迎光临。你想买什么？ | Nǐ hǎo! Huānyíng guānglín. Nǐ xiǎng mǎi shénme? | สวัสดี ยินดีต้อนรับ อยากซื้ออะไร
+คุณ | 我想买苹果。 | Wǒ xiǎng mǎi píngguǒ. | ฉันอยากซื้อแอปเปิล
+คุณ | 我想喝水。 | Wǒ xiǎng hē shuǐ. | ฉันอยากดื่มน้ำ
+คุณ | 我想去学校。 | Wǒ xiǎng qù xuéxiào. | ฉันอยากไปโรงเรียน
+แม่ค้า | 苹果在那边。你要几个？ | Píngguǒ zài nàbiān. Nǐ yào jǐ ge? | แอปเปิลอยู่ทางนั้น เอากี่ลูก？"></textarea>
+        </div>
+        <div class="card-box p-3 mb-3" style="background:var(--paper,#fff8eb)">
+          <p class="field-label mb-1">รูปแบบที่ใช้</p>
+          <p class="small mb-2">แต่ละช่วงมี 5 บรรทัด คั่นด้วยบรรทัดว่าง ทุกตัวเลือกตอบได้ ช่วงสุดท้ายเว้นบรรทัดตอบกลับของแม่ค้าได้ ถ้าต้องการจบที่คำตอบของคุณ</p>
+          <p class="small mb-0">ผู้พูด | ภาษาจีน | พินอิน | คำแปลไทย<br>คุณ | ตัวเลือกคำตอบ | พินอิน | คำแปลไทย<br>คุณ | ตัวเลือกคำตอบ | พินอิน | คำแปลไทย<br>คุณ | ตัวเลือกคำตอบ | พินอิน | คำแปลไทย<br>ผู้พูด | ข้อความตอบกลับ | พินอิน | คำแปลไทย (เว้นบรรทัดนี้ได้เฉพาะช่วงสุดท้าย)</p>
+        </div>
+        <div class="notice d-none" id="dialogueErr" role="alert"></div>
+        <button type="submit" class="btn btn-seal w-100" id="dialogueSave">บันทึกลงบทเรียน</button>
+      </form>
+    </section>
   </main>
 
   <!-- ================= [ส่วนกลาง] Bottom Navbar ================= -->
@@ -432,13 +470,15 @@
     /* ---------- [เฉพาะหน้า] สลับ 3 หน้าจอ: เลือก / วางคำ / แต่งเนื้อเรื่อง ---------- */
     (function () {
       const $ = id => document.getElementById(id);
-      const VIEWS = ['vChoose', 'vWord', 'vStory'];
+      const VIEWS = ['vChoose', 'vWord', 'vStory', 'vDialogue'];
       function show(id) {
         VIEWS.forEach(v => $(v).classList.toggle('d-none', v !== id));
         window.scrollTo(0, 0);
       }
       $('goWord').addEventListener('click', () => show('vWord'));
       $('goStory').addEventListener('click', () => show('vStory'));
+      $('goDialogue').addEventListener('click', () => show('vDialogue'));
+      $('backFromDialogue').addEventListener('click', () => show('vChoose'));
       $('backFromWord').addEventListener('click', () => show('vChoose'));
       $('backFromStory').addEventListener('click', () => show('vChoose'));
     })();
@@ -678,6 +718,90 @@
         stSave.classList.add('done');
         stSave.innerHTML = '<i class="bi bi-check-lg"></i> บันทึกแล้ว';
         setTimeout(() => { location.href = 'lessons.html'; }, reduce ? 0 : 700);
+      });
+    })();
+    /* ---------- [เฉพาะหน้า] บันทึกบทสนทนาจากข้อความที่วาง ---------- */
+    (function () {
+      const KEY_STORIES = 'pjee_stories';
+      const $ = id => document.getElementById(id);
+      const form = $('dialogueForm');
+      const cjk = /[\u4e00-\u9fff]/;
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const title = $('dialogueTitle').value.trim();
+        const raw = $('dialogueText').value.trim();
+        const err = $('dialogueErr');
+        const errors = [];
+        if (!title) errors.push('ใส่หัวข้อบทสนทนาก่อน');
+        // รองรับการคัดลอกจากกรอบโค้ดในแชต และบรรทัดว่างได้หลายบรรทัด
+        const cleanText = raw.replace(/^\s*\x60{3}[^\r\n]*$/gm, '').trim();
+        const allLines = cleanText.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        if (!allLines.length) errors.push('วางบทสนทนาลงในช่องก่อน');
+
+        const turns = [];
+        const blocks = [];
+        for (let i = 0; i < allLines.length;) {
+          const remaining = allLines.length - i;
+          const size = remaining === 4 ? 4 : 5;
+          if (remaining < 4) {
+            errors.push('ช่วงสุดท้ายต้องมีคำถามและตัวเลือก 3 ข้อ อย่างน้อย 4 บรรทัด');
+            break;
+          }
+          blocks.push(allLines.slice(i, i + size));
+          i += size;
+        }
+        blocks.forEach((lines, index) => {
+          const rows = lines.map(line => line.split('|').map(x => x.trim()));
+          if (rows.some(row => row.length !== 4)) {
+            errors.push('ช่วงที่ ' + (index + 1) + ' ต้องใช้รูปแบบ ผู้พูด | จีน | พินอิน | ไทย ในทุกบรรทัด');
+            return;
+          }
+          const [question, option1, option2, option3] = rows;
+          const reply = rows[4] || null;
+          const stripMark = row => row[1].replace(/^\*/, '').trim();
+          if (!question[0] || !cjk.test(question[1])) errors.push('ช่วงที่ ' + (index + 1) + ' ใส่ชื่อผู้พูดและคำถามภาษาจีน');
+          [option1, option2, option3].forEach((row, optionIndex) => {
+            if (!cjk.test(stripMark(row))) errors.push('ช่วงที่ ' + (index + 1) + ' ตัวเลือก ' + (optionIndex + 1) + ' ต้องมีข้อความภาษาจีน');
+            if (!row[3]) errors.push('ช่วงที่ ' + (index + 1) + ' เติมคำแปลไทยของตัวเลือก ' + (optionIndex + 1));
+          });
+          if (reply && (!reply[0] || !cjk.test(reply[1]))) errors.push('ช่วงที่ ' + (index + 1) + ' ใส่ข้อความตอบกลับภาษาจีน');
+          if (!question[3] || (reply && !reply[3])) errors.push('ช่วงที่ ' + (index + 1) + ' เติมคำแปลไทยของคำถามและข้อความตอบกลับ');
+          const options = [option1, option2, option3].map((row, optionIndex) => ({
+            h: stripMark(row), py: row[2], th: row[3], ok: true
+          }));
+          turns.push({
+            q: question[1], py: question[2], th: question[3], options,
+            reply: reply ? reply[1] : '', replyPy: reply ? reply[2] : '', replyTh: reply ? reply[3] : ''
+          });
+        });
+        if (errors.length) {
+          err.textContent = errors.slice(0, 5).join(' · ');
+          err.classList.remove('d-none');
+          err.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+        let all = [];
+        try {
+          const saved = JSON.parse(localStorage.getItem(KEY_STORIES));
+          if (Array.isArray(saved)) all = saved;
+        } catch (e) {}
+        const story = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          type: 'dialogue', title, speaker: blocks[0][0].split('|')[0].trim(), turns,
+          hanzi: turns.map(t => t.q + ' ' + t.options.map(o => o.h).join(' / ') + (t.reply ? ' ' + t.reply : '')).join(' '),
+          pinyin: turns.map(t => [t.py, ...t.options.map(o => o.py), t.replyPy].filter(Boolean).join(' / ')).join(' · '),
+          meaning: turns.map(t => t.th + ' — ' + t.options.map(o => o.th).join(' / ') + (t.replyTh ? ' — ' + t.replyTh : '')).join(' / '),
+          createdAt: new Date().toISOString()
+        };
+        try { localStorage.setItem(KEY_STORIES, JSON.stringify(all.concat(story))); }
+        catch (e) {
+          err.textContent = 'บันทึกไม่สำเร็จ เบราว์เซอร์ปิดกั้นพื้นที่เก็บข้อมูลไว้ ลองเปิดเว็บผ่าน localhost หรือเช็กการตั้งค่าเบราว์เซอร์';
+          err.classList.remove('d-none'); return;
+        }
+        err.classList.add('d-none');
+        $('dialogueSave').disabled = true;
+        $('dialogueSave').innerHTML = '<i class="bi bi-check-lg"></i> บันทึกแล้ว';
+        setTimeout(() => { location.href = 'lessons.html#tab=stories'; }, 400);
       });
     })();
   </script>
