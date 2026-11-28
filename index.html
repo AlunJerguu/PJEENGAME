@@ -165,6 +165,30 @@
     .bar-day { font-size: .8rem; color: var(--muted); }
     .bar-col.is-today .bar-day { color: var(--ink); font-weight: 700; }
 
+    .today-games-title { font-weight: 700; margin: 0; }
+    .today-games-sub { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+    .today-games-list { display: grid; gap: 10px; }
+    .today-game {
+      display: grid; grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center; gap: 11px; padding: 11px 12px;
+      border: 1px solid var(--line); border-radius: 14px;
+      background: linear-gradient(135deg, #fff, #F8FAF8);
+    }
+    .today-game-icon {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 13px; background: #E8F2EF; color: var(--jade); font-size: 1.15rem;
+    }
+    .today-game-main { min-width: 0; }
+    .today-game-name { font-weight: 700; margin: 0; }
+    .today-game-meta { color: var(--muted); font-size: .78rem; margin: 2px 0 0; }
+    .today-game-score { text-align: right; white-space: nowrap; }
+    .today-game-score strong { display: block; color: var(--jade); font-size: .95rem; }
+    .today-game-score span { color: var(--muted); font-size: .75rem; }
+    .today-games-empty {
+      padding: 18px 12px; border: 1px dashed var(--line); border-radius: 14px;
+      color: var(--muted); text-align: center; background: #FAFBFA;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
@@ -222,6 +246,13 @@
           <p class="mini-label">ตอบถูกรวม</p>
         </div>
       </div>
+    </section>
+
+    <!-- สรุปเกมที่เล่นวันนี้ -->
+    <section class="card-box mb-3" aria-labelledby="todayGamesTitle">
+      <p class="today-games-title" id="todayGamesTitle">วันนี้เล่นเกมอะไรบ้าง</p>
+      <p class="today-games-sub" id="todayGamesSub">สรุปผลแต่ละรอบที่เล่นวันนี้</p>
+      <div class="today-games-list" id="todayGamesList" aria-live="polite"></div>
     </section>
 
     <!-- กราฟแท่ง 7 วันล่าสุด -->
@@ -328,7 +359,11 @@
         allCorrect += Number(h.correct) || 0;
       });
 
-      const today = byDay[dayKey(new Date())];
+      const todayKey = dayKey(new Date());
+      const today = byDay[todayKey];
+      const todayGames = history
+        .filter(h => String(h.date || '').slice(0, 10) === todayKey)
+        .sort((a, b) => (Date.parse(b.playedAt || '') || 0) - (Date.parse(a.playedAt || '') || 0));
       const pct = (c, t) => t > 0 ? Math.round(c / t * 100) + '%' : '-';
 
       // streak: นับย้อนหลังจากวันนี้ (ถ้าวันนี้ยังไม่เล่น เริ่มนับจากเมื่อวาน)
@@ -352,6 +387,74 @@
       } else {
         heroMain.textContent = `เล่นแล้ว ${today.rounds} รอบ`;
         heroSub.textContent  = `ตอบถูก ${pct(today.correct, today.total)}`;
+      }
+
+      // รายการเกมที่เล่นวันนี้ เรียงจากรอบล่าสุด
+      const gamesList = document.getElementById('todayGamesList');
+      const gamesSub = document.getElementById('todayGamesSub');
+      const gameInfo = {
+        quiz: { name: 'ตอบคำถาม', icon: 'bi-patch-question' },
+        match: { name: 'จับคู่คำศัพท์', icon: 'bi-grid-3x3-gap' },
+        arrange: { name: 'เรียงประโยค', icon: 'bi-sort-alpha-down' },
+        flip: { name: 'พลิกการ์ด', icon: 'bi-postcard' },
+        speak: { name: 'ฝึกออกเสียง', icon: 'bi-mic' },
+        talk: { name: 'สนทนาถามตอบ', icon: 'bi-chat-dots' },
+        write: { name: 'คัดเขียนอักษรจีน', icon: 'bi-pencil-square' }
+      };
+      gamesSub.textContent = todayGames.length
+        ? 'เล่นแล้ว ' + todayGames.length + ' รอบ · เรียงจากรอบล่าสุด'
+        : 'ผลการเล่นจะแสดงที่นี่หลังจบเกม';
+      if (!todayGames.length) {
+        const empty = document.createElement('div');
+        empty.className = 'today-games-empty';
+        empty.textContent = 'วันนี้ยังไม่มีประวัติการเล่น ลองเริ่มเกมแรกของวันได้เลย';
+        gamesList.appendChild(empty);
+      } else {
+        todayGames.forEach(h => {
+          const info = gameInfo[h.mode] || { name: 'เกม', icon: 'bi-controller' };
+          const row = document.createElement('article');
+          row.className = 'today-game';
+
+          const icon = document.createElement('span');
+          icon.className = 'today-game-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          const iconGlyph = document.createElement('i');
+          iconGlyph.className = 'bi ' + info.icon;
+          icon.appendChild(iconGlyph);
+
+          const main = document.createElement('div');
+          main.className = 'today-game-main';
+          const name = document.createElement('p');
+          name.className = 'today-game-name';
+          name.textContent = info.name;
+          const meta = document.createElement('p');
+          meta.className = 'today-game-meta';
+          const time = Date.parse(h.playedAt || '');
+          const timeLabel = Number.isFinite(time)
+            ? new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit' }).format(new Date(time))
+            : 'วันนี้';
+          const duration = Math.max(0, Number(h.durationSec) || 0);
+          const durationLabel = Math.floor(duration / 60) + ':' + pad(duration % 60) + ' นาที';
+          const isPairGame = h.mode === 'match' || h.mode === 'flip';
+          const isWriteGame = h.mode === 'write';
+          const wrong = Math.max(0, Number(h.wrong) || 0);
+          meta.textContent = timeLabel + ' · ' + (isWriteGame ? 'ฝึกเขียนแล้ว ' + (Number(h.correct) || 0) + ' ตัว' : isPairGame ? 'พลาด ' + wrong + ' ครั้ง' : 'ตอบผิด ' + wrong + ' ข้อ') + ' · ' + durationLabel;
+          main.append(name, meta);
+
+          const score = document.createElement('div');
+          score.className = 'today-game-score';
+          const correct = Math.max(0, Number(h.correct) || 0);
+          const denominator = isPairGame
+            ? Math.max(0, Number(h.planned) || correct)
+            : Math.max(0, Number(h.planned) || Number(h.total) || correct);
+          const scoreStrong = document.createElement('strong');
+          scoreStrong.textContent = isPairGame ? correct + ' / ' + denominator + ' คู่' : isWriteGame ? correct + ' / ' + denominator + ' ตัว' : correct + ' / ' + denominator + ' ข้อ';
+          const scoreSub = document.createElement('span');
+          scoreSub.textContent = (denominator ? Math.round(correct / denominator * 100) : 0) + (isWriteGame ? '% ฝึกแล้ว' : '% ถูก');
+          score.append(scoreStrong, scoreSub);
+          row.append(icon, main, score);
+          gamesList.appendChild(row);
+        });
       }
 
       // การ์ดตัวเลขย่อย
