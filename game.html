@@ -609,6 +609,31 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
 .scope-options{margin-top:8px;padding:6px;border:1px solid #D6DFDA;border-radius:15px;background:white;box-shadow:0 7px 20px #1d2b2a0c;max-height:300px;overflow:auto;overscroll-behavior:contain}
 .scope-option{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px;border:0;border-radius:10px;background:transparent;text-align:left;color:#1D2B2A;font:inherit}.scope-option+.scope-option{margin-top:3px}.scope-option:hover,.scope-option[aria-current=true]{background:#E8F2EF}.scope-option .scope-symbol,.scope-trigger .scope-symbol{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#E1EEE7;color:#26705F}.scope-option .bi-check2{color:#26705F;margin-left:auto;flex:none}.scope-option:focus-visible,.scope-trigger:focus-visible{outline:2px solid #2F7D6D;outline-offset:-2px}.scope-note{font-size:.77rem;color:#64736F;margin:8px 2px 0;line-height:1.55}
 </style>
+<script>
+/* PJEENGame: remove history only when its source is demonstrably missing. */
+window.pjeePruneHistory = function () {
+  try {
+    const read = k => {const v=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(v))throw Error('Invalid '+k);return v;};
+    const items=read('pjee_items'), stories=read('pjee_stories'), hist=read('pjee_history'), fav=read('pjee_lesson_favorites');
+    const ids=new Set(items.filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+    const scenes=new Set(stories.filter(x=>x&&x.type==='dialogue'&&x.id!=null).map(x=>String(x.id)));
+    const keep=hist.filter(h=>{
+      if(!h||typeof h!=='object')return true;
+      if(h.mode==='talk')return h.scenarioId!=null?scenes.has(String(h.scenarioId)):scenes.size>0;
+      if(!['quiz','match','arrange','flip','speak','write'].includes(h.mode))return true;
+      if(!ids.size)return false;
+      const refs=[...(Array.isArray(h.itemIds)?h.itemIds:[]),...(Array.isArray(h.wrongItemIds)?h.wrongItemIds:[])];
+      return refs.every(id=>ids.has(String(id)));
+    });
+    const keptFav=fav.filter(id=>ids.has(String(id)));
+    if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
+    if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    return true;
+  }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
+};
+window.pjeePruneHistory();
+window.addEventListener('pageshow',window.pjeePruneHistory);
+</script>
 </head>
 
 <body>
@@ -1201,7 +1226,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
           playedAt: new Date().toISOString(),
           ...entry, difficulty:playMode
         });
-        return write(KEY_HISTORY, hist);
+        const ok=write(KEY_HISTORY, hist); if(ok)window.pjeePruneHistory(); return ok;
       }
 
       /* ===================== สลับหน้าจอ ===================== */
@@ -1697,7 +1722,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         let saved = true;
         if (g.answeredCount > 0) {
           saved = saveHistory({
-            mode: 'quiz',
+            mode: 'quiz', itemIds: g.qs.map(q=>q.item.id),
             total: g.answeredCount, correct, wrong: g.answeredCount - correct,
             planned: total, timeUp,
             durationSec,
@@ -1893,7 +1918,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         let saved = true;
         if (attempts > 0) {
           saved = saveHistory({
-            mode: 'match',
+            mode: 'match', itemIds: g.items.map(q=>q.id),
             total: attempts, correct: matched, wrong: m,
             planned: n, timeUp,
             durationSec,
@@ -2123,7 +2148,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         const pct = Math.round(correct / total * 100);
 
         const saved = saveHistory({
-          mode: 'arrange',
+          mode: 'arrange', itemIds: g.qs.map(q=>q.item.id),
           total, correct, wrong: total - correct,
           durationSec,
           wrongItemIds: g.wrongs.map(i => i.id)
@@ -2313,7 +2338,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         let saved = true;
         if (attempts > 0) {
           saved = saveHistory({
-            mode: 'flip',
+            mode: 'flip', itemIds: g.items.map(q=>q.id),
             total: attempts, correct: matched, wrong: m,
             planned: n, timeUp,
             durationSec,
@@ -2516,7 +2541,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         const pct = Math.round(correct / total * 100);
 
         const saved = saveHistory({
-          mode: 'speak',
+          mode: 'speak', itemIds: g.qs.map(q=>q.id),
           total, correct, wrong: total - correct,
           durationSec,
           wrongItemIds: g.wrongs.map(i => i.id)
@@ -2700,7 +2725,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
         const total = g.units.length;
         const durationSec = Math.max(1, Math.round((Date.now() - g.t0) / 1000));
         const saved = saveHistory({
-          mode: 'write', total, planned: total, correct: g.written, wrong: 0,
+          mode: 'write', itemIds: g.items.map(q=>q.item.id), total, planned: total, correct: g.written, wrong: 0,
           durationSec, wrongItemIds: [], verifiedCharacters:g.verified||0, completedItems:g.completedItems, plannedItems:g.items.length
         });
         $('wFill').style.width = '100%';

@@ -259,6 +259,31 @@
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+<script>
+/* PJEENGame: remove history only when its source is demonstrably missing. */
+window.pjeePruneHistory = function () {
+  try {
+    const read = k => {const v=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(v))throw Error('Invalid '+k);return v;};
+    const items=read('pjee_items'), stories=read('pjee_stories'), hist=read('pjee_history'), fav=read('pjee_lesson_favorites');
+    const ids=new Set(items.filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+    const scenes=new Set(stories.filter(x=>x&&x.type==='dialogue'&&x.id!=null).map(x=>String(x.id)));
+    const keep=hist.filter(h=>{
+      if(!h||typeof h!=='object')return true;
+      if(h.mode==='talk')return h.scenarioId!=null?scenes.has(String(h.scenarioId)):scenes.size>0;
+      if(!['quiz','match','arrange','flip','speak','write'].includes(h.mode))return true;
+      if(!ids.size)return false;
+      const refs=[...(Array.isArray(h.itemIds)?h.itemIds:[]),...(Array.isArray(h.wrongItemIds)?h.wrongItemIds:[])];
+      return refs.every(id=>ids.has(String(id)));
+    });
+    const keptFav=fav.filter(id=>ids.has(String(id)));
+    if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
+    if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    return true;
+  }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
+};
+window.pjeePruneHistory();
+window.addEventListener('pageshow',window.pjeePruneHistory);
+</script>
 </head>
 
 <body>
@@ -372,11 +397,6 @@
       <i class="bi bi-chevron-right" aria-hidden="true"></i>
     </a>
     <a id="cta" class="btn btn-seal w-100 mb-3" href="game.html">เริ่มเรียนเลย</a>
-    <a class="card-box dash-action mb-3" href="backup.html">
-      <span class="dash-symbol"><i class="bi bi-database" aria-hidden="true"></i></span>
-      <span class="dash-action-main"><span class="dash-action-title d-block">จัดการข้อมูล</span><span class="dash-muted">สำรองและกู้คืนข้อมูลจากไฟล์ JSON</span></span>
-      <i class="bi bi-chevron-right" aria-hidden="true"></i>
-    </a>
     <!-- สรุปเกมที่เล่นวันนี้ -->
     <section class="card-box mb-3" aria-labelledby="todayGamesTitle">
       <p class="today-games-title" id="todayGamesTitle">วันนี้เล่นเกมอะไรบ้าง</p>

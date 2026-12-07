@@ -391,6 +391,31 @@
 @keyframes eyeReveal{from{opacity:0;transform:translateX(9px) scale(.94)}to{opacity:1;transform:translateX(0) scale(1)}}@keyframes eyeHeadReveal{from{opacity:0;transform:translate(9px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
 @media(prefers-reduced-motion:reduce){.eye-strip,.eye-actions.head-eye .eye-strip{animation:none}}
 </style>
+<script>
+/* PJEENGame: remove history only when its source is demonstrably missing. */
+window.pjeePruneHistory = function () {
+  try {
+    const read = k => {const v=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(v))throw Error('Invalid '+k);return v;};
+    const items=read('pjee_items'), stories=read('pjee_stories'), hist=read('pjee_history'), fav=read('pjee_lesson_favorites');
+    const ids=new Set(items.filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+    const scenes=new Set(stories.filter(x=>x&&x.type==='dialogue'&&x.id!=null).map(x=>String(x.id)));
+    const keep=hist.filter(h=>{
+      if(!h||typeof h!=='object')return true;
+      if(h.mode==='talk')return h.scenarioId!=null?scenes.has(String(h.scenarioId)):scenes.size>0;
+      if(!['quiz','match','arrange','flip','speak','write'].includes(h.mode))return true;
+      if(!ids.size)return false;
+      const refs=[...(Array.isArray(h.itemIds)?h.itemIds:[]),...(Array.isArray(h.wrongItemIds)?h.wrongItemIds:[])];
+      return refs.every(id=>ids.has(String(id)));
+    });
+    const keptFav=fav.filter(id=>ids.has(String(id)));
+    if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
+    if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    return true;
+  }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
+};
+window.pjeePruneHistory();
+window.addEventListener('pageshow',window.pjeePruneHistory);
+</script>
 </head>
 
 <body>
@@ -1274,6 +1299,7 @@
       $('cfOk').addEventListener('click', () => {
         if (!onConfirm) return;
         if (onConfirm() === false) { $('cfErr').classList.remove('d-none'); return; }
+        if(!window.pjeePruneHistory()) alert("ลบข้อมูลแล้ว แต่ปรับสถิติไม่สำเร็จ กรุณาเปิดหน้าสถิติใหม่");
         cfModal.hide();
         render();
       });
@@ -1289,7 +1315,7 @@
         if (btn.dataset.act === 'speak') speak(it.hanzi);
         if (btn.dataset.act === 'edit') openEdit(it);
         if (btn.dataset.act === 'del') {
-          askConfirm('ลบรายการนี้?', '“', it.hanzi, '” จะถูกลบออกจากชุด และกู้คืนไม่ได้', true, () => deleteItem(id));
+          askConfirm('ลบรายการนี้?', '“', it.hanzi, '” จะถูกลบออกจากชุด พร้อมประวัติรอบที่ตรวจพบว่าเกี่ยวข้อง และกู้คืนไม่ได้', true, () => deleteItem(id));
         }
       });
 
@@ -1401,7 +1427,7 @@
       $('delSetBtn').addEventListener('click', () => {
         if (!curGroup) return;
         const g = curGroup;
-        askConfirm('ลบทั้งชุด?', 'ชุด “', g.name, `” และรายการทั้ง ${g.items.length} รายการในชุดจะถูกลบ กู้คืนไม่ได้`, false, () => {
+        askConfirm('ลบทั้งชุด?', 'ชุด “', g.name, `” และรายการทั้ง ${g.items.length} รายการในชุดจะถูกลบ พร้อมประวัติรอบที่ตรวจพบว่าเกี่ยวข้อง กู้คืนไม่ได้`, false, () => {
           const items = read(KEY_ITEMS), sets = read(KEY_SETS);
           let keep;
           if (g.id === NONE) { const ids = new Set(sets.map(s => s.id)); keep = items.filter(i => ids.has(i.setId)); }
@@ -1469,7 +1495,7 @@
       $('delStoryBtn').addEventListener('click', () => {
         if (!curStory) return;
         const s = curStory;
-        askConfirm('ลบเรื่องนี้?', 'เรื่อง “', s.title || 'เรื่องไม่มีชื่อ', '” จะถูกลบออกจากบทเรียน และกู้คืนไม่ได้', false, () => {
+        askConfirm('ลบเรื่องนี้?', 'เรื่อง “', s.title || 'เรื่องไม่มีชื่อ', '” จะถูกลบออกจากบทเรียน พร้อมประวัติที่เกี่ยวข้อง และกู้คืนไม่ได้', false, () => {
           const list = read(KEY_STORIES).filter(x => x.id !== s.id);
           return write(KEY_STORIES, list);
         });
