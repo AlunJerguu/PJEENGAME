@@ -2809,7 +2809,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
       // Lessons V2 deep links: only accept known modes and scopes.
       const lessonParams = new URLSearchParams(location.search);
       const lessonMode = lessonParams.get('mode'), lessonScope = lessonParams.get('scope');
-      if (lessonScope && ['quiz','match','arrange','flip','speak','write','talk'].includes(lessonMode)) {
+      if (lessonScope && (lessonMode === 'quiz' || lessonMode === 'talk')) {
         openSetup(lessonMode);
         const sel = $('scope');
         if ([...sel.options].some(o => o.value === lessonScope) && !$('gameBody').classList.contains('d-none')) {
