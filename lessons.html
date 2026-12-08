@@ -416,6 +416,7 @@ window.pjeePruneHistory = function () {
 window.pjeePruneHistory();
 window.addEventListener('pageshow',window.pjeePruneHistory);
 </script>
+<script src="smart-memory.js"></script>
 </head>
 
 <body>
@@ -1299,6 +1300,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       $('cfOk').addEventListener('click', () => {
         if (!onConfirm) return;
         if (onConfirm() === false) { $('cfErr').classList.remove('d-none'); return; }
+        try { window.PjeeMemory.prune(localStorage); } catch(e) { console.warn(e); }
         if(!window.pjeePruneHistory()) alert("ลบข้อมูลแล้ว แต่ปรับสถิติไม่สำเร็จ กรุณาเปิดหน้าสถิติใหม่");
         cfModal.hide();
         render();
