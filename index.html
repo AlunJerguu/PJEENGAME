@@ -259,6 +259,7 @@
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+<script src="learning-core.js"></script>
 <script>
 /* PJEENGame: remove history only when its source is demonstrably missing. */
 window.pjeePruneHistory = function () {
@@ -278,6 +279,7 @@ window.pjeePruneHistory = function () {
     const keptFav=fav.filter(id=>ids.has(String(id)));
     if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
     if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    if(window.PjeeLearning)window.PjeeLearning.prune();
     return true;
   }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
 };

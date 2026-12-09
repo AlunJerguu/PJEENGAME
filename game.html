@@ -609,6 +609,7 @@ body.playing{background:var(--game-bg,var(--paper));padding-bottom:calc(24px + e
 .scope-options{margin-top:8px;padding:6px;border:1px solid #D6DFDA;border-radius:15px;background:white;box-shadow:0 7px 20px #1d2b2a0c;max-height:300px;overflow:auto;overscroll-behavior:contain}
 .scope-option{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px;border:0;border-radius:10px;background:transparent;text-align:left;color:#1D2B2A;font:inherit}.scope-option+.scope-option{margin-top:3px}.scope-option:hover,.scope-option[aria-current=true]{background:#E8F2EF}.scope-option .scope-symbol,.scope-trigger .scope-symbol{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#E1EEE7;color:#26705F}.scope-option .bi-check2{color:#26705F;margin-left:auto;flex:none}.scope-option:focus-visible,.scope-trigger:focus-visible{outline:2px solid #2F7D6D;outline-offset:-2px}.scope-note{font-size:.77rem;color:#64736F;margin:8px 2px 0;line-height:1.55}
 </style>
+<script src="learning-core.js"></script>
 <script>
 /* PJEENGame: remove history only when its source is demonstrably missing. */
 window.pjeePruneHistory = function () {
@@ -628,6 +629,7 @@ window.pjeePruneHistory = function () {
     const keptFav=fav.filter(id=>ids.has(String(id)));
     if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
     if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    if(window.PjeeLearning)window.PjeeLearning.prune();
     return true;
   }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
 };
@@ -1218,6 +1220,9 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       }
 
       /* ----- บันทึกผลลงประวัติ (หน้าสถิติและหน้าหลักอ่านจากตรงนี้) ----- */
+      function learningEvent(id,skill,grade,hinted=false) {
+        try { window.PjeeLearning?.record({id:String(id),skill,grade,hinted}); } catch(e) { console.warn("PJEENGame learning progress not saved",e); }
+      }
       function saveHistory(entry) {
         const hist = read(KEY_HISTORY);
         hist.push({
@@ -1677,6 +1682,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           else                           { b.classList.add('dim'); }
         });
 
+        learningEvent(q.item.id,"read",ok?"good":"again",playMode!=="challenge" && !!(q.item.pinyin||q.item.thaiReading));
         g.answeredCount++;
         if (ok) { g.correct++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.left += bonus(QUIZ_BONUS_SEC)*1000; if(bonus(QUIZ_BONUS_SEC))flashBonus('bonus',bonus(QUIZ_BONUS_SEC)); updateTimeUI(); Sound.quizCorrect(); }
         else {g.combo=0; g.wrongs.push(q.item); Sound.quizWrong(); }
@@ -1876,6 +1882,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
             c.setAttribute('aria-label','จับคู่สำเร็จ');
           });
           g.selL = g.selR = null;
+          learningEvent(L,"read",g.wrongIds.has(L)?"hard":"good");
           g.matched++;
           g.left$ += bonus(MATCH_BONUS_SEC)*1000;
           if(bonus(MATCH_BONUS_SEC))flashBonus('mBonus',bonus(MATCH_BONUS_SEC));
@@ -1891,6 +1898,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           } else if(g.matched===g.pages.slice(0,g.page+1).reduce((n,p)=>n+p.left.length,0)){g.busy=true;gameDelay(()=>{if(mg!==g||g.over)return;g.page++;g.busy=false;renderBoard()},550);}
         } else {
           g.mistakes++;
+          learningEvent(L,"read","again");
           g.wrongIds.add(L);                               // นับความผิดพลาดให้กับคำที่เป็นอักษรจีน
           g.busy = true;
           bl.classList.add('bad'); br.classList.add('bad');
@@ -2292,6 +2300,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           // จับคู่ถูก: ค้างหน้าไว้ + เพิ่มเวลา
           [ca, cb].forEach(c => { c.done = true; });
           [na, nb].forEach(n => n.classList.add('done'));
+          learningEvent(ca.pid,"read",g.wrongIds.has(ca.pid)?"hard":"good");
           g.matched++;
           g.left += bonus(FLIP_BONUS_SEC)*1000;
           if(bonus(FLIP_BONUS_SEC))flashBonus('fpBonus',bonus(FLIP_BONUS_SEC));
@@ -2306,6 +2315,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           }
         } else {
           g.mistakes++;
+          learningEvent(ca.pid,"read","again"); if(cb.pid!==ca.pid)learningEvent(cb.pid,"read","again");
           g.wrongIds.add(ca.pid); g.wrongIds.add(cb.pid);  // นับความผิดพลาดให้ทั้งสองรายการที่เปิดผิด
           g.busy = true;
           updateFlipHud();
@@ -2498,6 +2508,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const b = el('b', '', heard || '(ไม่ได้ยินข้อความ)'); b.lang = 'zh-CN';
         heardLine.append(b); const comp=$('spCompare');comp.replaceChildren();const target=cjkChars(q.hanzi),actual=cjkChars(heard);actual.forEach((ch,i)=>comp.append(el('span',target[i]===ch?'':'different',ch)));
 
+        learningEvent(q.id,"speak",score>=100?"good":"again",true);
         if (score >= 100) {
           $('spMsg').textContent = 'เป๊ะเลย เก่งมาก';
           $('spFb').textContent = 'ถูกต้อง';
@@ -2525,6 +2536,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         if (!g || g.over || $('spSkip').disabled || pausedV3) return;
         stopRecognition();
         const q = g.qs[g.i];
+        learningEvent(q.id,"speak","again",true);
         if (!g.wrongs.some(w => w.id === q.id)) g.wrongs.push(q);
         g.i++;
         if (g.i >= g.qs.length) finishSpeak(); else renderSp();

@@ -391,6 +391,7 @@
 @keyframes eyeReveal{from{opacity:0;transform:translateX(9px) scale(.94)}to{opacity:1;transform:translateX(0) scale(1)}}@keyframes eyeHeadReveal{from{opacity:0;transform:translate(9px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
 @media(prefers-reduced-motion:reduce){.eye-strip,.eye-actions.head-eye .eye-strip{animation:none}}
 </style>
+<script src="learning-core.js"></script>
 <script>
 /* PJEENGame: remove history only when its source is demonstrably missing. */
 window.pjeePruneHistory = function () {
@@ -410,6 +411,7 @@ window.pjeePruneHistory = function () {
     const keptFav=fav.filter(id=>ids.has(String(id)));
     if(keep.length!==hist.length)localStorage.setItem('pjee_history',JSON.stringify(keep));
     if(keptFav.length!==fav.length)localStorage.setItem('pjee_lesson_favorites',JSON.stringify(keptFav));
+    if(window.PjeeLearning)window.PjeeLearning.prune();
     return true;
   }catch(e){console.warn('PJEENGame: history cleanup failed',e);return false;}
 };
