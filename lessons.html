@@ -423,6 +423,7 @@ window.pjeePruneHistory = function () {
 window.pjeePruneHistory();
 window.addEventListener('pageshow',window.pjeePruneHistory);
 </script>
+<link rel="stylesheet" href="study-mode.css">
 </head>
 
 <body>
@@ -508,7 +509,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           <button type="button" class="icon-btn" id="renameBtn" aria-label="เปลี่ยนชื่อชุด"><i class="bi bi-pencil"></i></button>
           <button type="button" class="icon-btn danger" id="delSetBtn" aria-label="ลบทั้งชุด"><i class="bi bi-trash3"></i></button>
         </div>
-      </div><div id="libSetProgress"></div><a id="playSet" class="btn-ghost mt-3 w-100" href="game.html"><i class="bi bi-controller"></i> เล่นเกมชุดนี้</a></div>
+      </div><div id="libSetProgress"></div><button id="startStudy" type="button"><i class="bi bi-book"></i> ติวก่อนเล่นเกม · Study Mode</button><a id="playSet" class="btn-ghost mt-3 w-100" href="game.html"><i class="bi bi-controller"></i> เล่นเกมชุดนี้</a></div>
     </div>
 
     <!-- หัวหน้า: มุมมองอ่านเนื้อเรื่อง -->
@@ -714,6 +715,8 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
   </nav>
 
   <!-- Bootstrap JS (ใช้กับหน้าต่างแก้ไข/ลบ) -->
+  <dialog id="studyDialog" aria-labelledby="studyHeading"><div class="study-head"><span id="studyHeading">Study Mode · 学习</span><button id="closeStudy" type="button" aria-label="ปิดโหมดติว">ปิด</button></div><div id="studyBody" class="study-body"></div></dialog>
+  <script src="study-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- ============================================================
@@ -1532,6 +1535,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       window.addEventListener('pageshow', e => { if (e.persisted) render(); });
 
       render();
+      if(window.PjeeStudy) window.PjeeStudy.mount({getGroup:()=>curGroup&&buildGroups().groups.find(g=>g.id===curGroup.id),refresh:render,speak});
     })();
   </script>
 </body>
