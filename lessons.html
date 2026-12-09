@@ -38,6 +38,7 @@
 
   <title>PJEENGame - บทเรียน</title>
 
+
   <!-- Bootstrap 5 + Bootstrap Icons + ฟอนต์ -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -391,6 +392,10 @@
 @keyframes eyeReveal{from{opacity:0;transform:translateX(9px) scale(.94)}to{opacity:1;transform:translateX(0) scale(1)}}@keyframes eyeHeadReveal{from{opacity:0;transform:translate(9px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
 @media(prefers-reduced-motion:reduce){.eye-strip,.eye-actions.head-eye .eye-strip{animation:none}}
 </style>
+<style>
+/* V3.3 Phase 2.1 — library */
+.library-summary{background:linear-gradient(125deg,#205E50,#378B76);box-shadow:0 8px 22px #205e5020}.library-counts>div{background:#ffffff18;border-radius:12px;padding:10px;min-width:0}.library-counts strong{font-size:1.4rem}.library-counts small{display:block;line-height:1.4}.lib-resume{margin-top:12px;background:white;border:1px solid #D6DFDA;border-radius:18px;padding:15px;display:flex;align-items:center;gap:12px;text-decoration:none;color:#1D2B2A}.lib-resume .lib-icon{display:grid;place-items:center;background:#E1EEE7;color:#26705F;width:44px;height:44px;border-radius:12px;flex-shrink:0;font-size:1.35rem}.lib-resume strong,.lib-resume small{display:block;overflow-wrap:anywhere}.lib-resume small{color:#64736F;font-size:.78rem}.lib-kicker{color:#26705F;font-size:.72rem;font-weight:700;letter-spacing:.04em}.lib-progress{margin-top:8px;display:grid;gap:6px;font-size:.75rem;color:#64736F}.lib-track{height:6px;background:#E6EDE8;border-radius:10px;overflow:hidden}.lib-fill{height:100%;background:#2F7D6D;border-radius:10px}.lib-progress .lib-line{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.set-hero .lib-progress{color:#fff}.set-hero .lib-track{background:#ffffff35}.set-hero .lib-fill{background:white}.lib-status{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:5px 8px;background:#EEF2EF;color:#475853;font-size:.75rem;font-weight:600}.lib-status[data-level="1"]{background:#FBE5E2;color:#A52B25}.lib-status[data-level="2"],.lib-status[data-level="3"]{background:#FAF1D9;color:#805700}.lib-status[data-level="4"],.lib-status[data-level="5"]{background:#E1EEE7;color:#205E50}.lib-wordmeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.lib-mark{border:1px solid #D6DFDA;background:white;color:#26705F;border-radius:10px;padding:7px 10px;font-size:.78rem;min-height:36px}.lib-mark[aria-pressed=true]{background:#E1EEE7;border-color:#2F7D6D}.lib-mark:focus-visible,.lib-resume:focus-visible{outline:2px solid #26705F;outline-offset:2px}.lib-notice{font-size:.78rem;color:#805700;margin:8px 0}.lib-current{outline:2px solid #2F7D6D;outline-offset:-2px}.lib-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.lib-filter select{flex:1;min-width:140px;max-width:100%;border-radius:12px}.lib-filter label{font-size:.8rem;color:#64736F}.lib-due{color:#805700;font-size:.75rem}.setcard .lib-progress{margin-top:auto;padding-top:8px}.lib-heading{font-size:1rem;font-weight:700;margin:12px 0 8px}.lib-memory-cell{min-width:125px}.lib-memory-cell .lib-mark{display:block;margin-top:6px}.lib-resume[hidden],.lib-filter[hidden],.lib-notice[hidden]{display:none!important}
+</style>
 <script src="learning-core.js"></script>
 <script>
 /* PJEENGame: remove history only when its source is demonstrably missing. */
@@ -482,6 +487,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         <a class="btn btn-seal flex-shrink-0" href="add.html"><i class="bi bi-plus-lg"></i> เพิ่ม</a>
       </div>
       <div class="library-summary"><div class="d-flex justify-content-between"><strong>คลังความรู้ของคุณ</strong><i class="bi bi-journals"></i></div><div class="library-counts"><div><strong id="v2Sets">0</strong><small>ชุดคำศัพท์</small></div><div><strong id="v2Items">0</strong><small>รายการ</small></div><div><strong id="v2Stories">0</strong><small>เรื่อง / สนทนา</small></div></div></div>
+      <a id="libResume" class="lib-resume" hidden href="#"><span class="lib-icon"><i class="bi bi-bookmark-check"></i></span><span class="flex-grow-1 min-w-0"><span class="lib-kicker">CONTINUE LEARNING · เรียนต่อ</span><strong id="libResumeTitle"></strong><small id="libResumeDetail"></small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
       <div class="seg mt-3" role="radiogroup" aria-label="ประเภทเนื้อหา">
         <input class="btn-check" type="radio" name="toptab" id="tabWords" value="words" checked>
         <label for="tabWords">ชุดคำศัพท์</label>
@@ -502,7 +508,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           <button type="button" class="icon-btn" id="renameBtn" aria-label="เปลี่ยนชื่อชุด"><i class="bi bi-pencil"></i></button>
           <button type="button" class="icon-btn danger" id="delSetBtn" aria-label="ลบทั้งชุด"><i class="bi bi-trash3"></i></button>
         </div>
-      </div><a id="playSet" class="btn-ghost mt-3 w-100" href="game.html"><i class="bi bi-controller"></i> เล่นเกมชุดนี้</a></div>
+      </div><div id="libSetProgress"></div><a id="playSet" class="btn-ghost mt-3 w-100" href="game.html"><i class="bi bi-controller"></i> เล่นเกมชุดนี้</a></div>
     </div>
 
     <!-- หัวหน้า: มุมมองอ่านเนื้อเรื่อง -->
@@ -539,6 +545,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
 
     <div id="v2Controls" class="v2-tools mb-3"><label for="v2Sort" class="visually-hidden">เรียงลำดับ</label><select id="v2Sort" class="form-select"><option value="latest">ล่าสุด</option><option value="oldest">เก่าสุด</option><option value="name">ตามชื่อ</option><option value="count">จำนวนรายการ</option></select><button type="button" id="favOnly" class="btn-ghost" aria-pressed="false"><i class="bi bi-bookmark"></i> คำโปรด</button><button type="button" id="viewToggle" class="btn-ghost ms-auto" aria-label="สลับมุมมอง"><i class="bi bi-table"></i> ตาราง</button></div>
     <!-- รายการ (การ์ดชุด / การ์ดเรื่อง / การ์ดคำ / เนื้อหาเรื่อง) -->
+    <div id="libFilter" class="lib-filter mb-3" hidden><label for="libMemory">ความจำ (นึกคำตอบเอง)</label><select id="libMemory" class="form-select"><option value="all">ทุกระดับ</option><option value="0">ยังไม่ประเมิน</option><option value="1">ยังไม่แม่น</option><option value="2">เริ่มจำได้</option><option value="3">กำลังจดจำ</option><option value="4">จำค่อนข้างแม่น</option><option value="5">จำได้ระยะยาวขึ้น</option><option value="due">ถึงเวลาทบทวน</option></select></div><p id="libError" class="lib-notice" role="status" hidden></p>
     <section class="list" id="list" aria-live="polite"></section>
     <div id="largeSetMore" class="d-none text-center my-3"><button type="button" id="moreWords" class="btn btn-outline-secondary w-100" style="border-radius:14px;min-height:44px;color:var(--jade);border-color:var(--line)">แสดงเพิ่มเติม</button></div>
 
@@ -808,7 +815,17 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         speechSynthesis.speak(u);
       }
 
-      const state = { q: '', type: 'all', fav: false, view: 'card', sort: 'latest' };
+      const state = { q: '', type: 'all', fav: false, view: 'card', sort: 'latest', memory:'all' };
+      let learning=null, memoryMap=new Map(), cursor=null, pendingFocus=null;
+      const memoryNames=['ยังไม่ประเมิน','ยังไม่แม่น','เริ่มจำได้','กำลังจดจำ','จำค่อนข้างแม่น','จำได้ระยะยาวขึ้น'];
+      const recall=it=>memoryMap.get(it.id)?.skills.recall;
+      const level=it=>recall(it)?.level||0;
+      const due=it=>!!recall(it)&&recall(it).due<=Date.now();
+      const memoryMatches=it=>state.memory==='all'||(state.memory==='due'?due(it):level(it)===Number(state.memory));
+      function progress(items){if(!learning)return el('div','lib-progress','ข้อมูลความคืบหน้าไม่พร้อม');const total=items.length, practiced=items.filter(it=>memoryMap.has(it.id)).length, remembered=items.filter(it=>level(it)>=2).length, reviews=items.filter(due).length;const p=el('div','lib-progress');const line=el('div','lib-line');line.append(el('span','',`ฝึกแล้ว ${practiced}/${total}`),el('strong','',`${total?Math.round(practiced/total*100):0}%`));const track=el('div','lib-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label','สัดส่วนรายการที่เคยฝึก');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(total?Math.round(practiced/total*100):0));const fill=el('div','lib-fill');fill.style.width=(total?practiced/total*100:0)+'%';track.append(fill);p.append(line,track,el('span','',`นึกได้ระดับ 2+ ${remembered} · รอทบทวน ${reviews}`));return p;}
+      function memoryMeta(it,table=false){const wrap=el(table?'td':'div',table?'lib-memory-cell':'lib-wordmeta');const l=level(it);const tag=el('span','lib-status',learning?`Lv.${l} · ${memoryNames[l]}`:'ความจำไม่พร้อม');tag.dataset.level=String(l);wrap.append(tag);if(due(it))wrap.append(el('span','lib-due','ถึงเวลาทบทวน'));const b=el('button','lib-mark',cursor===it.id?'จุดเรียนล่าสุด':'บันทึกจุดเรียน');b.type='button';b.setAttribute('aria-pressed',String(cursor===it.id));b.disabled=!learning;b.addEventListener('click',()=>{try{if(!window.PjeeLearning.saveLibraryCursor(it.id))throw Error('missing');render();const row=Array.from($('list').querySelectorAll('[data-id]')).find(e=>e.dataset.id===it.id);row?.querySelector('.lib-mark')?.focus({preventScroll:true});}catch(e){$('libError').hidden=false;$('libError').textContent='บันทึกจุดเรียนไม่สำเร็จ กรุณาลองใหม่';}});wrap.append(b);return wrap;}
+      function updateLibrary(groups,route){const all=groups.flatMap(g=>g.items);try{learning=window.PjeeLearning.state();memoryMap=new Map(learning.records.map(r=>[r.id,r]));}catch(e){learning=null;memoryMap=new Map();} $('libError').hidden=!!learning;$('libError').textContent=learning?'':'อ่านข้อมูลความจำไม่ได้ ยังเปิดบทเรียนเดิมได้';cursor=learning?.libraryCursor?.id||null;let target=all.find(it=>it.id===cursor);let reason='จุดอ่านที่บันทึกไว้';if(!target){const resume=learning?.resume;if(resume?.mode==='study'&&resume.index<resume.ids.length){target=all.find(it=>it.id===resume.ids[resume.index]);reason='จุดเรียนที่บันทึกไว้';}}if(!target){let latest=-1;for(const it of all){const times=Object.values(memoryMap.get(it.id)?.skills||{}).map(v=>v.last);const t=times.length?Math.max(...times):-1;if(t>latest){latest=t;target=it;}}reason='รายการที่ฝึกล่าสุด';}const g=target&&groups.find(g=>g.items.includes(target));const a=$('libResume');a.hidden=!(target&&g&&route.mode==='overview'&&route.tab==='words');if(target&&g){a.href='#set='+encodeURIComponent(g.id);a.dataset.item=target.id;$('libResumeTitle').textContent=g.name;$('libResumeDetail').textContent=reason+' · '+target.hanzi+' · '+(target.meaning||'');}else{delete a.dataset.item;} }
+      $('libResume').addEventListener('click',e=>{if(!$('libResume').dataset.item)return;pendingFocus=$('libResume').dataset.item;});
       const KEY_FAV = 'pjee_lesson_favorites';
       const favorites = () => new Set(read(KEY_FAV));
       function favButton(it) {
@@ -893,7 +910,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         });
         if (g.items.length > 6) strip.append(el('span', 'strip-more', '+' + (g.items.length - 6)));
 
-        a.append(top, meta, strip);
+        a.append(top, meta, strip, progress(g.items));
         const date = g.createdAt ? fmtDate(g.createdAt) : '';
         if (date) a.append(el('p', 'set-date', 'เพิ่มเมื่อ ' + date));
         decorateCard(a,g.id,Array.from(g.items[0]?.hanzi || "词")[0]);
@@ -954,7 +971,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         makeEyeActions(actions);
         foot.append(el('span', 'item-cat', setLabel ? 'ชุด: ' + setLabel : ''), actions);
 
-        art.append(top, el('p', 'item-pinyin', it.pinyin), el('p', 'item-thai', it.thaiReading), el('p', 'item-meaning', it.meaning), foot);
+        art.append(top, el('p', 'item-pinyin', it.pinyin), el('p', 'item-thai', it.thaiReading), el('p', 'item-meaning', it.meaning), memoryMeta(it), foot);
         return art;
       }
 
@@ -969,6 +986,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         tr.append(el('td', 'wt-thai', it.thaiReading || ''));
         tr.append(el('td', 'wt-mean', it.meaning || ''));
         if (setLabel != null) tr.append(el('td', 'wt-set', setLabel));
+        tr.append(memoryMeta(it,true));
 
         const actTd = el('td', 'wt-actions');
         const mk = (act, icon, label) => {
@@ -992,7 +1010,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const thead = el('thead'), trh = el('tr');
         const heads = ['#', 'คำจีน', 'Pinyin', 'คำอ่านไทย', 'ความหมาย'];
         if (withSet) heads.push('ชุด');
-        heads.push('');
+        heads.push('ความจำ / จุดเรียน','');
         heads.forEach(t => trh.append(el('th', '', t)));
         thead.append(trh);
         const tbody = el('tbody');
@@ -1174,7 +1192,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           : route.mode === 'story' ? 'story:' + storyMatch.id
           : 'ov:' + route.tab;
         if (viewKey !== lastKey) {
-          state.q = ''; state.type = 'all'; state.fav=false;
+          state.q = ''; state.type = 'all'; state.fav=false; state.memory='all'; $('libMemory').value='all';
           $('q').value = '';
           $('fAll').checked = true;
           if (lastKey !== null) window.scrollTo(0, 0);
@@ -1200,17 +1218,19 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const q = state.q.trim();
         $('v2Sets').textContent=groups.length; $('v2Items').textContent=total; $('v2Stories').textContent=totalStories;
         const wordsView=route.mode==='set'||(route.mode==='overview'&&route.tab==='words');
+        updateLibrary(groups,route); $('libFilter').hidden=!wordsView||!total; $('libMemory').disabled=!learning;if(!learning){state.memory='all';$('libMemory').value='all';}
+        if(setMatch)$('libSetProgress').replaceChildren(progress(setMatch.items));
         $('v2Controls').classList.toggle('d-none',route.mode==='story');
         $('favOnly').classList.toggle('d-none',!wordsView); $('favOnly').classList.toggle('active',state.fav); $('favOnly').setAttribute('aria-pressed',String(state.fav));
-        $('viewToggle').classList.toggle('d-none',!wordsView||!(route.mode==='set'||q||state.fav));
+        $('viewToggle').classList.toggle('d-none',!wordsView||!(route.mode==='set'||q||state.fav||state.memory!=='all'));
         $('viewToggle').innerHTML=state.view==='card'?'<i class="bi bi-table"></i> ตาราง':'<i class="bi bi-grid"></i> การ์ด';
         $('readingTools').classList.toggle('d-none',route.mode!=='story');
         $('playDialogue').classList.toggle('d-none',storyMatch?.type!=='dialogue');
         if(storyMatch?.type==='dialogue') $('playDialogue').href='game.html?mode=talk&scope='+encodeURIComponent(storyMatch.id);
         if(setMatch) $('playSet').href='game.html?mode=quiz&scope='+encodeURIComponent(setMatch.id);
-        $('list').classList.toggle('library-grid',route.mode==='overview'&&route.tab==='words'&&!q&&!state.fav);
+        $('list').classList.toggle('library-grid',route.mode==='overview'&&route.tab==='words'&&!q&&!state.fav&&state.memory==='all');
         const favs=favorites();
-        const listKey=JSON.stringify([viewKey,q,state.type,state.fav,state.sort,state.view]);
+        const listKey=JSON.stringify([viewKey,q,state.type,state.fav,state.sort,state.view,state.memory]);
         if(listKey!==wordListKey){wordLimit=50;wordListKey=listKey;}
         wordListTotal=0;
         let nodes = [];
@@ -1219,9 +1239,10 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           // ----- มุมมองในชุดคำศัพท์ -----
           $('dtTitle').textContent = setMatch.name;
           $('renameBtn').classList.toggle('d-none', !setMatch.real);
-          const list = sorted(setMatch.items.filter(i => (state.type === 'all' || i.type === state.type) && matchQ(i) && (!state.fav || favs.has(i.id))),i=>i.hanzi,()=>1);
+          const list = sorted(setMatch.items.filter(i => (state.type === 'all' || i.type === state.type) && matchQ(i) && memoryMatches(i) && (!state.fav || favs.has(i.id))),i=>i.hanzi,()=>1);
+          if(pendingFocus){const index=list.findIndex(it=>it.id===pendingFocus);if(index>=0)wordLimit=Math.max(wordLimit,Math.ceil((index+1)/50)*50);}
           nodes = wordNodes(list.map(it => ({it})),false);
-          const filtered = q || state.type !== 'all' || state.fav;
+          const filtered = q || state.type !== 'all' || state.fav || state.memory!=='all';
           $('dtSub').textContent = filtered ? `แสดง ${list.length} จาก ${setMatch.items.length} รายการ` : `${setMatch.items.length} รายการ`;
         } else if (route.mode === 'story') {
           // ----- มุมมองอ่านเรื่อง -----
@@ -1236,10 +1257,10 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           const list = sorted(stories.filter(matchStoryQ),s=>s.title,s=>s.type==='dialogue'?(s.turns||[]).length:cjkCount(s.hanzi));
           nodes = list.map(storyCard);
           $('ovSub').textContent = totalStories === 0 ? '' : (q ? `พบ ${list.length} จาก ${totalStories} เรื่อง` : `${totalStories} เรื่อง`);
-        } else if (q || state.fav) {
+        } else if (q || state.fav || state.memory!=='all') {
           // ----- มุมมองรวม: ค้นหาข้ามทุกชุดคำศัพท์ -----
           const srows = [];
-          groups.forEach(g => g.items.forEach(i => { if (matchQ(i, g.name) && (!state.fav || favs.has(i.id))) srows.push({ it: i, setLabel: g.name }); }));
+          groups.forEach(g => g.items.forEach(i => { if (matchQ(i, g.name) && memoryMatches(i) && (!state.fav || favs.has(i.id))) srows.push({ it: i, setLabel: g.name }); }));
           nodes = wordNodes(sorted(srows.map(r=>({...r,createdAt:r.it.createdAt})),r=>r.it.hanzi,()=>1),true);
           $('ovSub').textContent = `พบ ${srows.length} รายการ`;
         } else {
@@ -1249,6 +1270,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         }
 
         $('list').replaceChildren(...nodes); readingDisplay();
+        if(pendingFocus&&route.mode==='set'){const target=Array.from($('list').querySelectorAll('[data-id]')).find(e=>e.dataset.id===pendingFocus);pendingFocus=null;if(target){target.classList.add('lib-current');target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}}
         $('largeSetMore').classList.toggle('d-none',wordListTotal<=wordLimit);
         $('moreWords').textContent=`แสดงเพิ่มเติม (${Math.min(wordLimit,wordListTotal)} / ${wordListTotal} รายการ)`;
 
@@ -1275,6 +1297,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       }
 
       /* ----- ค้นหา / กรอง / สลับแท็บ ----- */
+      $('libMemory').addEventListener('change',e=>{state.memory=e.target.value;render();});
       $('moreWords').addEventListener('click',()=>{wordLimit+=50;render();});
       $('v2Sort').addEventListener('change',e=>{state.sort=e.target.value;render();});
       $('viewToggle').addEventListener('click',()=>{state.view=state.view==='card'?'table':'card';render();});
@@ -1505,7 +1528,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
 
       /* ----- อัปเดตเมื่อเปลี่ยนมุมมอง / ข้อมูลเปลี่ยนจากที่อื่น ----- */
       window.addEventListener('hashchange', render);
-      window.addEventListener('storage', e => { if (e.key === KEY_ITEMS || e.key === KEY_SETS || e.key === KEY_STORIES) render(); });
+      window.addEventListener('storage', e => { if (e.key === KEY_ITEMS || e.key === KEY_SETS || e.key === KEY_STORIES || e.key === 'pjee_learning_v33') render(); });
       window.addEventListener('pageshow', e => { if (e.persisted) render(); });
 
       render();
