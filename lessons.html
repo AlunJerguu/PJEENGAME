@@ -424,6 +424,8 @@ window.pjeePruneHistory();
 window.addEventListener('pageshow',window.pjeePruneHistory);
 </script>
 <link rel="stylesheet" href="study-mode.css">
+<link rel="stylesheet" href="sentence-breakdown.css">
+<script src="sentence-breakdown.js"></script>
 </head>
 
 <body>
@@ -606,7 +608,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
               <textarea class="form-control" id="eMeaning" rows="1"></textarea>
               <div class="invalid-feedback">กรอกความหมายไทยก่อน</div>
             </div>
-            <div class="notice d-none mt-3 mb-0" id="editErr" role="alert">บันทึกไม่สำเร็จ พื้นที่เก็บข้อมูลของเบราว์เซอร์อาจเต็มหรือถูกปิดไว้</div>
+            <div class="sb-edit"><label class="field-label" for="eBreakdown">คำศัพท์ย่อย (เฉพาะประโยค · ไม่บังคับ)</label><textarea class="form-control" id="eBreakdown" rows="5" placeholder="อักษรจีน | พินอิน | คำอ่านไทย | ความหมาย"></textarea><small class="text-secondary">หนึ่งคำต่อบรรทัด</small><div id="sbEditError" class="text-danger small" role="alert"></div></div><div class="notice d-none mt-3 mb-0" id="editErr" role="alert">บันทึกไม่สำเร็จ พื้นที่เก็บข้อมูลของเบราว์เซอร์อาจเต็มหรือถูกปิดไว้</div>
           </form>
         </div>
         <div class="modal-footer">
@@ -872,7 +874,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       const matchQ = (it, extra) => {
         const q = norm(state.q.trim());
         if (!q) return true;
-        return norm([it.hanzi, it.pinyin, it.thaiReading, it.meaning, extra].join(' ')).includes(q);
+        return norm([it.hanzi, it.pinyin, it.thaiReading, it.meaning, extra,...window.PjeeSentence.parts(it).flatMap(w=>[w.hanzi,w.pinyin,w.thaiReading,w.meaning])].join(' ')).includes(q);
       };
       const matchStoryQ = s => {
         const q = norm(state.q.trim());
@@ -950,6 +952,12 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       document.addEventListener('click',e=>{document.querySelectorAll('.eye-actions').forEach(g=>{if(!g.contains(e.target))closeEye(g);});});
       document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.eye-actions').forEach(g=>{if(!g.querySelector('.eye-strip').hidden){closeEye(g);g.querySelector('.eye-toggle').focus();}});}});
       [ $('renameBtn').parentElement, $('editStoryBtn').parentElement ].forEach(g=>makeEyeActions(g,true));
+      function breakdownPanel(it){
+        const words=window.PjeeSentence.parts(it);if(it.type!=='sentence'||!words.length)return null;
+        const d=el('details','sb-panel');d.open=true;d.append(el('summary','',`แยกคำศัพท์ในประโยค · ${words.length} คำ`));const tools=el('div','sb-actions d-flex flex-wrap gap-2');for(const [cls,label] of [['sb-pinyin','พินอิน'],['sb-thai','คำอ่าน'],['sb-meaning','ความหมาย']]){const t=el('button','btn btn-sm btn-outline-success',label);t.type='button';t.setAttribute('aria-pressed','true');t.onclick=()=>{const hide=d.classList.toggle('sb-hide-'+cls);t.setAttribute('aria-pressed',String(!hide));};tools.append(t);}d.append(tools);
+        for(const w of words){const row=el('div','sb-row'),left=el('div');left.append(el('div','sb-hanzi',w.hanzi),el('div','sb-pinyin',w.pinyin),el('div','sb-thai',w.thaiReading));row.append(left,el('div','sb-meaning',w.meaning));if(canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟัง '+w.hanzi);b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(w.hanzi);row.append(b);}d.append(row);}
+        const actions=el('div','sb-actions');const b=el('button','btn btn-sm btn-outline-success','เพิ่มคำศัพท์ย่อยลงชุดนี้');b.type='button';b.onclick=()=>{const items=read(KEY_ITEMS),parent=items.find(x=>x.id===it.id);if(!parent)return;const seen=new Set(items.filter(x=>x.setId===parent.setId&&x.type==='word').map(x=>x.hanzi));const fresh=[];for(const w of words){if(seen.has(w.hanzi))continue;seen.add(w.hanzi);fresh.push({...w,type:'word',id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2)+fresh.length,setId:parent.setId,createdAt:new Date().toISOString()});}if(!fresh.length){alert('คำศัพท์ย่อยอยู่ในชุดนี้แล้ว');return;}if(!confirm('เพิ่ม '+fresh.length+' คำศัพท์ใหม่ลงในชุดนี้?'))return;if(!write(KEY_ITEMS,items.concat(fresh))){alert('บันทึกไม่สำเร็จ');return;}render();};actions.append(b);d.append(actions);return d;
+      }
       function itemCard(it, setLabel) {
         const isSentence = it.type === 'sentence';
         const art = el('article', 'card-box item' + (isSentence ? ' is-sentence' : ''));
@@ -958,7 +966,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const top = el('div', 'item-top');
         const h = el('p', 'item-hanzi', it.hanzi);
         h.lang = 'zh-CN';
-        top.append(h, el('span', 'item-badge', isSentence ? 'ประโยค' : 'คำศัพท์'));
+        top.append(h, el('span', 'item-badge', isSentence ? 'ประโยค' : 'คำศัพท์'));if(isSentence&&canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟังประโยค');b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(it.hanzi);top.append(b);}
 
         const foot = el('div', 'item-foot');
         const actions = el('div', 'item-actions');
@@ -975,6 +983,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         foot.append(el('span', 'item-cat', setLabel ? 'ชุด: ' + setLabel : ''), actions);
 
         art.append(top, el('p', 'item-pinyin', it.pinyin), el('p', 'item-thai', it.thaiReading), el('p', 'item-meaning', it.meaning), memoryMeta(it), foot);
+        const breakdown=breakdownPanel(it);if(breakdown)art.append(breakdown);
         return art;
       }
 
@@ -987,7 +996,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         tr.append(h);
         tr.append(el('td', 'wt-pinyin', it.pinyin || ''));
         tr.append(el('td', 'wt-thai', it.thaiReading || ''));
-        tr.append(el('td', 'wt-mean', it.meaning || ''));
+        const meaningCell=el('td','wt-mean',it.meaning||'');const breakdown=breakdownPanel(it);if(breakdown){breakdown.open=false;breakdown.classList.add('sb-table');meaningCell.append(breakdown);}tr.append(meaningCell);
         if (setLabel != null) tr.append(el('td', 'wt-set', setLabel));
         tr.append(memoryMeta(it,true));
 
@@ -1374,6 +1383,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         ePinyin.value = it.pinyin || '';
         eThai.value = it.thaiReading || '';
         eMean.value = it.meaning || '';
+        $('eBreakdown').value=window.PjeeSentence.formatParts(window.PjeeSentence.parts(it));$('sbEditError').textContent='';
         order.forEach(x => x.classList.remove('is-invalid'));
         $('editErr').classList.add('d-none');
         editModal.show();
@@ -1411,6 +1421,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         check(eThai, !!data.thaiReading);
         check(eMean, !!data.meaning);
         if (!ok) { first.focus(); return; }
+        const parsed=window.PjeeSentence.parseParts($('eBreakdown').value);if(parsed.errors.length){$('sbEditError').textContent='ข้อมูลคำศัพท์ย่อยผิดรูปแบบ บรรทัด '+parsed.errors.join(', ');$('eBreakdown').focus();return;}if(data.type!=='sentence'&&parsed.rows.length){$('sbEditError').textContent='เลือกประเภทประโยค หรือเอาคำศัพท์ย่อยออกก่อน';return;}data.breakdown=parsed.rows;
 
         const list = read(KEY_ITEMS);                 // อ่านใหม่ เผื่อมีการแก้จากแท็บอื่น
         const idx = list.findIndex(x => x.id === editingId);

@@ -273,6 +273,8 @@
 .back i{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#E1EEE7;color:#26705F;font-size:.85rem}
 .back:hover{background:#F5FAF7;border-color:#2F7D6D;color:#26705F}.back:active{transform:scale(.97)}.back:focus-visible{outline:2px solid #2F7D6D;outline-offset:3px;border-radius:14px}
 </style>
+<link rel="stylesheet" href="sentence-breakdown.css">
+<script src="sentence-breakdown.js"></script>
 </head>
 
 <body>
@@ -380,13 +382,13 @@
       <form id="addForm" class="card-box" novalidate autocomplete="off">
 
         <div class="field">
-          <label class="field-label" for="setName">ชื่อชุด <span class="field-opt">(ไม่บังคับ)</span></label>
+          <label class="field-label" for="targetSet">บันทึกลงชุดบทเรียน</label><select class="form-select mb-3" id="targetSet"><option value="">สร้างชุดใหม่</option></select><label class="field-label" for="setName">ชื่อชุด <span class="field-opt">(ไม่บังคับ)</span></label>
           <input class="form-control" id="setName" type="text" maxlength="40">
         </div>
 
         <div class="switches"><button type="button" class="studio-btn active" id="bulkMode">วางหลายรายการ</button><button type="button" class="studio-btn" id="singleMode">กรอกทีละคำ</button></div>
         <div id="singlePanel" class="d-none single-fields mb-3"><label>อักษรจีน<input id="oneH" class="form-control in-hanzi" lang="zh-CN"></label><label>พินอิน<input id="oneP" class="form-control"></label><label>คำอ่านไทย<input id="oneT" class="form-control"></label><label>ความหมาย<input id="oneM" class="form-control"></label><button type="button" class="studio-btn" id="appendWord">เพิ่มลงในชุด</button><p id="singleError" class="text-danger small mb-0" role="alert"></p></div><div id="bulkPanel">
-        <div class="fmt">
+        <div class="sb-help"><strong>เพิ่มประโยคพร้อมคำศัพท์ย่อย</strong><p class="mb-2">วาง #ประโยค ตามด้วยข้อมูล 4 ช่อง แล้ว #คำศัพท์ และคำศัพท์ย่อยทีละบรรทัด คั่นหลายประโยคด้วย ---</p><button type="button" id="copySentence" class="studio-btn"><i class="bi bi-copy"></i> คัดลอกตัวอย่างประโยค</button></div><div class="fmt">
           <p>1 บรรทัด = 1 รายการ คั่น 4 ช่องด้วย <b>|</b> หรือ <b>Tab</b></p>
           <code>อักษรจีน | พินอิน | คำอ่านไทย | ความหมายไทย</code>
           <button type="button" id="copyWord" class="studio-btn mb-2"><i class="bi bi-copy"></i> คัดลอกตัวอย่าง</button><p class="fmt-note">คัดลอกจากตารางใน Excel หรือ Google Sheets มาวางได้เลย ระบบแยกให้เองว่าเป็นคำหรือประโยค</p>
@@ -513,7 +515,7 @@
     (()=>{
       const $=id=>document.getElementById(id), read=k=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch{return []}};
       const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls||'';if(text!=null)e.textContent=text;return e};
-      const fields={word:['setName','bulk','skipDup','oneH','oneP','oneT','oneM'],story:['stTitle','stHanzi','stPinyin','stThai','stMeaning'],dialogue:['dialogueTitle','dialogueText']};
+      const fields={word:['setName','targetSet','bulk','skipDup','oneH','oneP','oneT','oneM'],story:['stTitle','stHanzi','stPinyin','stThai','stMeaning'],dialogue:['dialogueTitle','dialogueText']};
       const titles={word:'คำศัพท์ / ประโยค',story:'เนื้อเรื่อง',dialogue:'บทสนทนา'}, buttons={word:'goWord',story:'goStory',dialogue:'goDialogue'}, notes={word:'draftWord',story:'draftStory',dialogue:'draftDialogue'};
       const key=t=>'pjee_add_draft_v2_'+t;
       const get=t=>{try{return JSON.parse(localStorage.getItem(key(t)))||null}catch{return null}};
@@ -525,10 +527,10 @@
       function reset(t){saving=true;for(const id of fields[t]){const x=$(id);if(x.type==='checkbox')x.checked=true;else x.value='';x.classList.remove('is-invalid');}if(t==='dialogue'){$('turns').replaceChildren();builder=false;setDialogue(false);$('dialoguePreview').classList.add('d-none');}if(t==='word'){setWord(false);$('singleError').textContent='';}if(t==='story')setStory(false);try{localStorage.removeItem(key(t))}catch{};$(notes[t]).textContent='';saving=false;for(const id of fields[t])change($(id));}
       function setWord(on){single=on;$('singlePanel').classList.toggle('d-none',!on);$('bulkMode').classList.toggle('active',!on);$('singleMode').classList.toggle('active',on);$('bulkPanel').classList.toggle('d-none',on);}
       $('bulkMode').onclick=()=>{setWord(false);persist('word')};$('singleMode').onclick=()=>{setWord(true);persist('word')};
-      $('appendWord').onclick=()=>{const vals=['oneH','oneP','oneT','oneM'].map(id=>$(id).value.trim());const err=$('singleError');if(!/[\u4e00-\u9fff]/.test(vals[0])||vals.some(v=>!v||/[|\t\r\n]/.test(v))){err.textContent='กรอกครบ 4 ช่อง มีอักษรจีน และไม่ใช้ตัวคั่น | หรือ Tab';return}$('bulk').value=[$('bulk').value.trim(),vals.join(' | ')].filter(Boolean).join('\n');for(const id of ['oneH','oneP','oneT','oneM'])$(id).value='';err.textContent='';change($('bulk'));$('oneH').focus();};
+      $('appendWord').onclick=()=>{const vals=['oneH','oneP','oneT','oneM'].map(id=>$(id).value.trim());const err=$('singleError');if(window.PjeeSentence.marked($('bulk').value)){err.textContent='ข้อมูลประโยคแบบแยกคำศัพท์อยู่ในช่องวางข้อความ กรุณาแก้ไขที่ช่องนั้น';return;}if(!/[\u4e00-\u9fff]/.test(vals[0])||vals.some(v=>!v||/[|\t\r\n]/.test(v))){err.textContent='กรอกครบ 4 ช่อง มีอักษรจีน และไม่ใช้ตัวคั่น | หรือ Tab';return}$('bulk').value=[$('bulk').value.trim(),vals.join(' | ')].filter(Boolean).join('\n');for(const id of ['oneH','oneP','oneT','oneM'])$(id).value='';err.textContent='';change($('bulk'));$('oneH').focus();};
       async function copy(text,button){try{await navigator.clipboard.writeText(text);button.textContent='คัดลอกแล้ว'}catch{const x=el('textarea','');x.value=text;document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch{}x.remove();button.textContent=ok?'คัดลอกแล้ว':'คัดลอกไม่ได้ โปรดคัดลอกด้วยตนเอง'}}
-      $('copyWord').onclick=()=>copy('你好 | nǐ hǎo | หนี่ ห่าว | สวัสดี',$('copyWord'));$('copyDialogue').onclick=()=>copy($('dialogueText').placeholder,$('copyDialogue'));
-      window.renderWordPreview=a=>{const root=$('wordPreview');root.replaceChildren();$('wordProgress').style.width=(a.total?Math.round(a.rows.length/a.total*100):0)+'%';if(!a.total)return;root.append(el('h2','fs-6 fw-bold','ตัวอย่างก่อนบันทึก'));const summary=el('div','mini-check');for(const [n,v] of [['พร้อมบันทึก',a.ok?a.toSave.length:0],['รายการซ้ำ',a.dups.length],['ข้อมูลผิด',a.errors.length]]){const x=el('div','');x.append(el('strong','',v),el('span','',n));summary.append(x)}root.append(summary);const duplicates=new Set(a.dups);let shown=0;const more=el('button','studio-btn w-100 mt-2');more.type='button';function appendBatch(){more.remove();for(const r of a.rows.slice(shown,shown+50)){const dup=duplicates.has(r), card=el('div','preview-card'+(dup?' dup':''));card.append(el('small','text-secondary',`บรรทัด ${r.line} · ${r.type==='word'?'คำศัพท์':'ประโยค'}${dup?' · รายการซ้ำ':''}`),el('p','hanzi',r.hanzi),el('p','pinyin',r.pinyin),el('p','reading',r.thaiReading),el('p','meaning',r.meaning));root.append(card)}shown=Math.min(shown+50,a.rows.length);if(shown<a.rows.length){more.textContent=`แสดงตัวอย่างเพิ่ม (${shown} / ${a.rows.length})`;root.append(more)}}more.onclick=appendBatch;appendBatch()};
+      $('copySentence').onclick=()=>copy(window.PjeeSentence.sample,$('copySentence'));$('copyWord').onclick=()=>copy('你好 | nǐ hǎo | หนี่ ห่าว | สวัสดี',$('copyWord'));$('copyDialogue').onclick=()=>copy($('dialogueText').placeholder,$('copyDialogue'));
+      window.renderWordPreview=a=>{const root=$('wordPreview');root.replaceChildren();$('wordProgress').style.width=(a.total?Math.round(a.rows.length/a.total*100):0)+'%';if(!a.total)return;root.append(el('h2','fs-6 fw-bold','ตัวอย่างก่อนบันทึก'));const summary=el('div','mini-check');for(const [n,v] of [['พร้อมบันทึก',a.ok?a.toSave.length:0],['รายการซ้ำ',a.dups.length],['ข้อมูลผิด',a.errors.length]]){const x=el('div','');x.append(el('strong','',v),el('span','',n));summary.append(x)}root.append(summary);const duplicates=new Set(a.dups);let shown=0;const more=el('button','studio-btn w-100 mt-2');more.type='button';function appendBatch(){more.remove();for(const r of a.rows.slice(shown,shown+50)){const dup=duplicates.has(r), card=el('div','preview-card'+(dup?' dup':''));card.append(el('small','text-secondary',`บรรทัด ${r.line} · ${r.type==='word'?'คำศัพท์':'ประโยค'}${dup?' · รายการซ้ำ':''}`),el('p','hanzi',r.hanzi),el('p','pinyin',r.pinyin),el('p','reading',r.thaiReading),el('p','meaning',r.meaning));if(r.breakdown?.length){const panel=el('details','sb-panel');panel.open=true;panel.append(el('summary','',`แยกคำศัพท์ · ${r.breakdown.length} คำ`));for(const w of r.breakdown){const x=el('div','sb-row'),left=el('div','');left.append(el('div','sb-hanzi',w.hanzi),el('div','sb-pinyin',w.pinyin),el('div','sb-thai',w.thaiReading));x.append(left,el('div','sb-meaning',w.meaning));panel.append(x)}card.append(panel)}root.append(card)}shown=Math.min(shown+50,a.rows.length);if(shown<a.rows.length){more.textContent=`แสดงตัวอย่างเพิ่ม (${shown} / ${a.rows.length})`;root.append(more)}}more.onclick=appendBatch;appendBatch()};
       function storyPreview(){const h=$('stHanzi').value;$('hanziCount').textContent=(h.match(/[\u4e00-\u9fff]/g)||[]).length+' อักษรจีน';const root=$('storyPreview');root.replaceChildren(el('h2','fs-5 fw-bold',$('stTitle').value||'ยังไม่ได้ตั้งชื่อ'));const card=el('div','preview-card');for(const [id,cls] of [['stHanzi','hanzi'],['stPinyin','pinyin'],['stThai','reading'],['stMeaning','meaning']])if($(id).value)card.append(el('p',cls,$(id).value));root.append(card)}
       function setStory(on){$('storyFields').classList.toggle('d-none',on);$('storyPreview').classList.toggle('d-none',!on);$('storyEdit').classList.toggle('active',!on);$('storyShow').classList.toggle('active',on);storyPreview()}
       $('storyEdit').onclick=()=>setStory(false);$('storyShow').onclick=()=>setStory(true);$('storyForm').addEventListener('submit',()=>{if(!$('stTitle').value.trim()||!/[\u4e00-\u9fff]/.test($('stHanzi').value))setStory(false)},true);
@@ -541,6 +543,7 @@
       $('previewDialogue').onclick=()=>{syncBuilder();const root=$('dialoguePreview');root.classList.remove('d-none');root.replaceChildren();const a=window.parseStudioDialogue();if(a.errors.length){root.append(el('div','notice',a.errors.join(' · ')));return}root.append(el('h2','fs-5 fw-bold',a.title));for(const [i,t] of a.turns.entries()){root.append(el('small','text-secondary','ช่วงที่ '+(i+1)));const bubble=(h,p,m,player)=>{const b=el('div','preview-bubble'+(player?' player':''));b.append(el('strong','hanzi',h),el('div','pinyin',p),el('div','meaning',m));root.append(b)};bubble(t.q,t.py,t.th,false);t.options.forEach(o=>{bubble(o.h,o.py,(o.ok===false?'[Challenge: ลองใหม่] ':'')+o.th,true);if(o.reply)bubble(o.reply,o.replyPy||'',o.replyTh||'',false)});if(t.reply)bubble(t.reply,t.replyPy,t.replyTh,false)}};
       window.finishStudio=(type,obj,items=[])=>{saving=true;try{localStorage.removeItem(key(type))}catch{};saving=false;stats();drafts();const root=$('resultSummary');root.replaceChildren(el('strong','',obj.name||obj.title),el('p','mt-2 mb-0',type==='word'?`${items.length} รายการ · ${items.filter(x=>x.type==='word').length} คำศัพท์ · ${items.filter(x=>x.type==='sentence').length} ประโยค`:type==='dialogue'?`${obj.turns.length} ช่วงบทสนทนา`:'บันทึกเนื้อเรื่องแล้ว'));$('resultLesson').href='lessons.html#'+(type==='word'?'set=':'story=')+encodeURIComponent(obj.id);$('resultGame').classList.toggle('d-none',type==='story');$('resultGame').href='game.html?mode='+(type==='word'?'quiz':'talk')+'&scope='+encodeURIComponent(obj.id);$('saveResult').showModal();};
       $('saveResult').addEventListener('cancel',e=>e.preventDefault());$('resultNew').onclick=()=>{location.reload()};
+      for(const set of read('pjee_sets')){const opt=el('option','',set.name);opt.value=set.id;$('targetSet').append(opt)}
       // restore after original listeners are installed
       window.addEventListener('DOMContentLoaded',()=>{for(const t of Object.keys(fields)){const d=get(t);if(d){for(const id of fields[t])if(d.values&&Object.prototype.hasOwnProperty.call(d.values,id)){const x=$(id);if(x.type==='checkbox')x.checked=!!d.values[id];else x.value=d.values[id]??'';}if(t==='word')setWord(!!d.single);if(t==='dialogue'&&d.builder)setDialogue(true);$(notes[t]).textContent='กู้คืนฉบับร่างแล้ว';}for(const id of fields[t]){const x=$(id);if(t==='word'&&id==='bulk')change(x);x.addEventListener('input',()=>{persist(t);if(t==='story')storyPreview();if(t==='dialogue')$('dialoguePreview').classList.add('d-none')});x.addEventListener('change',()=>persist(t));}}$('clearBtn').addEventListener('click',()=>persist('word'));$('goStory').addEventListener('click',()=>{for(const x of $('storyForm').querySelectorAll('textarea.grow')){x.style.height='auto';x.style.height=x.scrollHeight+2+'px'}});$('goDialogue').addEventListener('click',()=>{$('dialogueText').style.height='auto'});stats();drafts();storyPreview();});
     })();
@@ -624,6 +627,7 @@
       };
       const $ = id => document.getElementById(id);
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const target=$('targetSet');const syncTarget=()=>{$('setName').disabled=!!target.value};target.addEventListener('change',syncTarget);target.addEventListener('input',syncTarget);window.addEventListener('DOMContentLoaded',syncTarget);
 
       const form    = $('addForm');
       const bulk    = $('bulk');
@@ -641,6 +645,7 @@
 
       /* ----- อ่านข้อความที่วางมา ทีละบรรทัด ----- */
       function parse(text) {
+        if(window.PjeeSentence.marked(text)) return window.PjeeSentence.parse(text);
         const rows = [], errors = [];
         let total = 0, headerSkipped = false;
 
@@ -745,7 +750,8 @@
         const now   = new Date().toISOString();
         const base  = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-        const set = { id: 's' + base, name: setName.value.trim() || ('ชุดที่ ' + (sets.length + 1)), createdAt: now };
+        const selected=$('targetSet').value;const existingSet=sets.find(x=>x.id===selected);if(selected&&!existingSet){alert('ไม่พบชุดบทเรียนที่เลือก กรุณาโหลดหน้าใหม่');return;}
+        const set = existingSet || { id: 's' + base, name: setName.value.trim() || ('ชุดที่ ' + (sets.length + 1)), createdAt: now };
         const newItems = a.toSave.map((r, i) => ({
           id: base + i.toString(36),
           type: r.type,
@@ -754,13 +760,14 @@
           thaiReading: r.thaiReading,
           meaning: r.meaning,
           setId: set.id,
-          createdAt: now
+          createdAt: now,
+          ...(r.breakdown?.length ? {breakdown:r.breakdown} : {})
         }));
 
         const prevItems = localStorage.getItem(KEY_ITEMS);
         try {
           localStorage.setItem(KEY_ITEMS, JSON.stringify(items.concat(newItems)));
-          localStorage.setItem(KEY_SETS, JSON.stringify(sets.concat(set)));
+          if(!existingSet)localStorage.setItem(KEY_SETS, JSON.stringify(sets.concat(set)));
         } catch (err) {
           // บันทึกไม่ครบ ให้ย้อนกลับ ไม่ให้เหลือรายการที่ไม่มีชุด
           try { if (prevItems === null) localStorage.removeItem(KEY_ITEMS); else localStorage.setItem(KEY_ITEMS, prevItems); } catch (e2) {}
