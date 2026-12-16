@@ -459,6 +459,19 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
 #list .item-top .sb-audio{flex:none}
 @media(max-width:360px){#list .item{padding:9px 10px}#list .item-top .item-hanzi{font-size:1.45rem}#list .item.is-sentence .item-hanzi{font-size:1.2rem}#list .item-badge{padding:1px 4px}}
 </style>
+
+<style id="lesson-reading-priority">
+/* Reading hierarchy: Thai meaning first, pronunciation second, Chinese as reference. */
+#list .item-top .item-hanzi,#list .wt-hanzi,#list .sb-hanzi{color:#65736d;font-weight:500}
+#list .item-pinyin,#list .wt-pinyin,#list .sb-pinyin{color:#175da8;font-weight:700}
+#list .item-thai,#list .wt-thai,#list .sb-thai{color:#9a4a0c;font-weight:700}
+#list .item>.item-meaning,#list .wt-mean,#list .sb-meaning{color:#126343;font-weight:800}
+#list .item>.item-meaning{font-size:1.12rem;line-height:1.5}
+#list .sb-meaning{font-size:1rem;line-height:1.45}
+#list .sb-pinyin,#list .sb-thai{font-size:.86rem}
+#list .item-pinyin,#list .item-thai{font-size:1rem}
+#list .wt-mean{font-size:1rem}
+</style>
 </head>
 
 <body>
