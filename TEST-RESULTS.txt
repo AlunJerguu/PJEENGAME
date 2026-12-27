@@ -1,0 +1,60 @@
+PJEENGame V3.3 Colorful Edition — automated checks
+PASS 1 legacy data remains unchanged; new state starts empty
+PASS 2 groups of five, remainder
+PASS 3 hint sequence
+PASS 4 independent skill results and persisted state
+PASS 5 same-day repetitions do not promote level
+PASS 6 due review raises level after elapsed interval
+PASS 7 hinted answer does not count as unaided correct
+PASS 8 due-first selection and scope
+PASS 9 bounded retries and review order
+PASS 10 resume and difficulty
+PASS 11 delete and edit invalidate stale progress
+PASS 12 invalid payload rejected without mutation
+PASS 13 corrupt source does not erase learning state
+PASS 14 backup v2 round trip preserves learning and old keys
+PASS 15 legacy v1 backup restores without stale learning
+PASS 16 malformed learning backup rejected
+PASS 17 backup rollback when storage write fails
+PASS 18 reset only removes learning key
+PASS 19 library cursor persists without creating mastery or replacing game resume
+PASS 20 unknown cursor rejected without writing
+PASS 21 library cursor included in existing JSON backup
+PASS 22 malformed cursor rejected
+PASS 23 deleted cursor pruned without removing unrelated resume
+PASS 1 group rejects empty, duplicate and over five
+PASS 2 learn and fade cover all five before review
+PASS 3 short final group
+PASS 4 randomized recall
+PASS 5 wrong word returns after two others
+PASS 6 hinted good becomes hard and retries
+PASS 7 retry bounded, unresolved result remains
+PASS 8 first result remains separate from latest
+PASS 9 all good finishes after five answers
+PASS 10 cannot grade before recall or after done
+PASS 1 sample with four words
+PASS 2 multiple blocks
+PASS 3 short explicit sentence
+PASS 4 missing field rejected
+PASS 5 missing sentence rejected
+PASS 6 empty words section rejected
+PASS 7 legacy detection
+PASS 8 fenced text and CRLF
+PASS 9 edit roundtrip
+PASS 10 old item no breakdown
+PASS 11 bad edit row
+PASS 12 JSON backup validation
+PASS 1 load modern-blue
+PASS 2 load candy-learning
+PASS 3 load chinese-modern
+PASS 4 load aurora-violet
+PASS 5 load matcha-peach
+PASS 6 load midnight-neon
+PASS 7 default and invalid preference
+PASS 8 storage unavailable
+PASS 9 cross-tab storage event
+PASS 10 all six pages load same engine
+PASS 11 all themes define game colors and reading colors
+PASS inline JavaScript syntax on all six pages
+PASS CSS stylesheet parsing (tinycss2)
+Browser test BLOCKED: Chromium ERR_BLOCKED_BY_ADMINISTRATOR; real UI, audio, game interactions, Safari not verified.
