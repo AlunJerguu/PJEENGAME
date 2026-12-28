@@ -474,6 +474,23 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
 </style>
 <link rel="stylesheet" href="theme-engine.css">
 <script src="theme-engine.js"></script>
+<style id="lesson-list-v332">
+#list.library-grid,#list{display:flex;flex-direction:column;gap:0}
+#list .lesson-set-row{display:block;text-decoration:none;color:var(--theme-ink);padding:12px 4px;border-bottom:1px solid var(--theme-line);min-width:0;background:transparent}
+#list .lesson-set-row:focus-visible{outline:2px solid var(--theme-primary);outline-offset:-2px}
+#list .lesson-set-row .set-name{font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+#list .lesson-set-row .set-meta{font-size:.78rem;color:var(--theme-muted);margin:4px 0 0;gap:8px;align-items:center}
+#list .lesson-set-row .lib-track{width:52px;flex:none;height:5px}
+#list .item{border:0;border-bottom:1px solid var(--theme-line);border-radius:0;background:transparent;box-shadow:none;padding:10px 4px}
+#list .item .compact-bottom{border-top:0}
+#lessonAudio,#categoryTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;color:var(--theme-muted);font-size:.83rem}
+#lessonAudio select,#categoryTools select{flex:1;min-width:130px;min-height:44px;background-color:var(--theme-card);color:var(--theme-ink);border-color:var(--theme-line);border-radius:10px}
+#lessonAudio button{min-height:44px}
+#lessonAudio[hidden],#categoryTools[hidden]{display:none!important}
+#list .speech-active,.study-hanzi.speech-active{background: #FDE9A1!important;color:#392d12!important;border-radius:4px}
+#list .speech-char,.study-hanzi .speech-char{background:#F9C84A!important;color:#302100!important;border-radius:3px;box-shadow:0 0 0 1px #8b6500}
+#list .speech-active .speech-char{background:#F9C84A!important}
+</style>
 </head>
 
 <body>
@@ -594,6 +611,8 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       </div>
     </section>
 
+    <div id="categoryTools" hidden><label for="lessonCategory">หมวดบทเรียน</label><select id="lessonCategory" class="form-select" aria-label="หมวดบทเรียน"></select></div>
+    <div id="lessonAudio" hidden><label for="lessonRate"><i class="bi bi-volume-up"></i> ความเร็วเสียง</label><select id="lessonRate" class="form-select" aria-label="ความเร็วเสียง"></select><button type="button" id="stopLessonAudio" class="btn-ghost" disabled><i class="bi bi-stop-fill"></i> หยุด</button></div>
     <div id="v2Controls" class="v2-tools mb-3"><label for="v2Sort" class="visually-hidden">เรียงลำดับ</label><select id="v2Sort" class="form-select"><option value="latest">ล่าสุด</option><option value="oldest">เก่าสุด</option><option value="name">ตามชื่อ</option><option value="count">จำนวนรายการ</option></select><button type="button" id="favOnly" class="btn-ghost" aria-pressed="false"><i class="bi bi-bookmark"></i> คำโปรด</button><button type="button" id="viewToggle" class="btn-ghost ms-auto" aria-label="สลับมุมมอง"><i class="bi bi-table"></i> ตาราง</button></div>
     <!-- รายการ (การ์ดชุด / การ์ดเรื่อง / การ์ดคำ / เนื้อหาเรื่อง) -->
     <div id="libFilter" class="lib-filter mb-3" hidden><label for="libMemory">ความจำ (นึกคำตอบเอง)</label><select id="libMemory" class="form-select"><option value="all">ทุกระดับ</option><option value="0">ยังไม่ประเมิน</option><option value="1">ยังไม่แม่น</option><option value="2">เริ่มจำได้</option><option value="3">กำลังจดจำ</option><option value="4">จำค่อนข้างแม่น</option><option value="5">จำได้ระยะยาวขึ้น</option><option value="due">ถึงเวลาทบทวน</option></select></div><p id="libError" class="lib-notice" role="status" hidden></p>
@@ -836,7 +855,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       // ความเร็วเสียง 5 ระดับ ตั้งแต่ช้าสุดถึงเร็วสุด
       const RATE_LEVELS = [0.6, 0.75, 0.85, 1, 1.25];
       const RATE_LABELS = ['ช้ามาก', 'ช้า', 'ปกติ', 'เร็ว', 'เร็วมาก'];
-      const getRate = () => { const v = parseFloat(localStorage.getItem(KEY_RATE)); return RATE_LEVELS.includes(v) ? v : 0.85; };
+      const getRate = () => { try{const v = parseFloat(localStorage.getItem(KEY_RATE)); return RATE_LEVELS.includes(v) ? v : 0.85;}catch(e){return 0.85;} };
       const setRate = v => { try { localStorage.setItem(KEY_RATE, String(v)); } catch (e) {} };
 
       const read = k => {
@@ -859,16 +878,39 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       const canSpeak = 'speechSynthesis' in window;
       const cjkCount = s => (String(s || '').match(/[\u4e00-\u9fff]/g) || []).length;
 
-      function speak(text) {
-        if (!canSpeak) return;
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'zh-CN';
-        u.rate = getRate();
-        speechSynthesis.speak(u);
+      let activeSpeech=null;
+      function stopSpeech(){const old=activeSpeech;activeSpeech=null;if(old)old.clear();if(canSpeak)speechSynthesis.cancel();}
+      function speak(text, target, button, hooks={}){
+        if(!canSpeak||!String(text||'').trim())return;
+        if(activeSpeech&&target&&activeSpeech.target===target){stopSpeech();return;}
+        stopSpeech();
+        target=target||document.querySelector('#studyDialog[open] .study-hanzi');
+        const original=target?.textContent; const spans=[];
+        if(target&&original===text){let offset=0;for(const ch of text){const sp=el('span','',ch);spans.push({sp,start:offset,end:offset+ch.length});offset+=ch.length;}target.replaceChildren(...spans.map(x=>x.sp));}
+        const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=getRate();
+        let timer, poll, current=null, started=false;
+        const token={target,clear(){clearTimeout(timer);clearInterval(poll);if(target){target.classList.remove('speech-active');if(spans.length)target.textContent=original;}button?.classList.remove('playing');hooks.clear?.();$('stopLessonAudio').disabled=true;}};
+        activeSpeech=token;$('stopLessonAudio').disabled=false;
+        const finish=()=>{if(activeSpeech===token){activeSpeech=null;token.clear();}};
+        u.onstart=()=>{if(activeSpeech!==token)return;started=true;target?.classList.add('speech-active');button?.classList.add('playing');hooks.start?.();};
+        u.onboundary=e=>{if(activeSpeech!==token||!Number.isInteger(e.charIndex))return;const next=spans.find(x=>e.charIndex>=x.start&&e.charIndex<x.end);if(!next)return;current?.classList.remove('speech-char');current=next.sp;current.classList.add('speech-char');hooks.boundary?.(e.charIndex);};
+        u.onend=finish;u.onerror=finish;
+        timer=setTimeout(()=>{if(activeSpeech===token)stopSpeech();},Math.max(15000,text.length*1800/u.rate+10000));
+        poll=setInterval(()=>{if(activeSpeech===token&&started&&(!speechSynthesis.speaking||(target&&!target.isConnected)))stopSpeech();},400);
+        try{speechSynthesis.speak(u);}catch(e){finish();}
       }
+      RATE_LEVELS.forEach((r,i)=>{const opt=el('option','',RATE_LABELS[i]+' · '+r+'×');opt.value=String(r);$('lessonRate').append(opt);});
+      $('lessonRate').value=String(getRate());
+      $('lessonRate').addEventListener('change',e=>{const r=Number(e.target.value);if(RATE_LEVELS.includes(r)){stopSpeech();setRate(r);}});
+      $('stopLessonAudio').addEventListener('click',stopSpeech);
+      window.addEventListener('pagehide',stopSpeech);
+      const categories=[['all','ทุกหมวด'],['A','A — ภาษาจีนพื้นฐาน'],['B','B — พูดคุยกับหัวหน้า'],['C','C — สื่อสารในทีม'],['S','S — บทเรียนเสริมทั้งหมด'],['S1','S · วัน เดือน ปี เวลา'],['S2','S · สี รูปร่าง ลักษณะ'],['S3','S · ความปลอดภัย'],['S4','S · การขับรถ'],['S5','S · น้ำมันและบำรุงรักษา'],['S6','S · เครื่องมือช่าง'],['S7','S · งานขนส่งกระดาษ'],['S8','S · บุคลากรและโรงงาน'],['other','อื่น ๆ / ชุดที่สร้างเอง']];
+      function categoryOf(g){const m=/^([ABCS])\s*(\d+)(?=\s|[-—–]|$)/i.exec(g.name.trim());if(!m)return 'other';const c=m[1].toUpperCase(),n=Number(m[2]);if(c!=='S')return c;const limits=[8,14,24,32,42,48,55,60];const i=limits.findIndex(x=>n<=x);return n>0&&i>=0?'S'+(i+1):'S';}
+      function categoryMatches(g,key){const c=categoryOf(g);return key==='all'||(key==='S'?c.startsWith('S'):c===key);}
+      function populateCategories(groups){const select=$('lessonCategory');const choices=categories.map(([key,label])=>[key,label,groups.filter(g=>categoryMatches(g,key)).length]).filter(x=>x[0]==='all'||x[2]>0);if(!choices.some(x=>x[0]===state.category))state.category='all';select.replaceChildren(...choices.map(([key,label,count])=>{const o=el('option','',label+' ('+count+')');o.value=key;return o;}));select.value=state.category;}
 
-      const state = { q: '', type: 'all', fav: false, view: 'card', sort: 'latest', memory:'all' };
+
+      const state = { q: '', type: 'all', fav: false, view: 'card', sort: 'latest', memory:'all', category:'all' };
       let learning=null, memoryMap=new Map(), cursor=null, pendingFocus=null;
       const memoryNames=['ยังไม่ประเมิน','ยังไม่แม่น','เริ่มจำได้','กำลังจดจำ','จำค่อนข้างแม่น','จำได้ระยะยาวขึ้น'];
       const recall=it=>memoryMap.get(it.id)?.skills.recall;
@@ -937,41 +979,16 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       }
 
       function setCard(g) {
-        const a = el('a', 'card-box setcard');
-        a.href = '#set=' + encodeURIComponent(g.id);
-
-        const top = el('div', 'set-top');
-        const chev = el('i', 'bi bi-chevron-right'); chev.setAttribute('aria-hidden', 'true');
-        top.append(el('span', 'set-name', g.name), chev);
-
-        const words = g.items.filter(i => i.type !== 'sentence').length;
-        const sents = g.items.length - words;
-        const meta = el('div', 'set-meta');
-        meta.append(el('span', 'set-count', g.items.length + ' รายการ'));
-        const parts = [];
-        if (words) parts.push('คำศัพท์ ' + words);
-        if (sents) parts.push('ประโยค ' + sents);
-        if (parts.length) meta.append(el('span', 'set-parts', parts.join('  ')));
-
-        const strip = el('div', 'strip');
-        strip.setAttribute('aria-hidden', 'true');
-        g.items.slice(0, 6).forEach(i => {
-          const h = String(i.hanzi || '');
-          const c = el('span', 'strip-chip', h.length > 6 ? h.slice(0, 6) + '…' : h);
-          c.lang = 'zh-CN';
-          strip.append(c);
-        });
-        if (g.items.length > 6) strip.append(el('span', 'strip-more', '+' + (g.items.length - 6)));
-
-        a.append(top, meta, strip, progress(g.items));
-        const date = g.createdAt ? fmtDate(g.createdAt) : '';
-        if (date) a.append(el('p', 'set-date', 'เพิ่มเมื่อ ' + date));
-        decorateCard(a,g.id,Array.from(g.items[0]?.hanzi || "词")[0]);
-        return a;
+        const a=el('a','lesson-set-row');a.href='#set='+encodeURIComponent(g.id);
+        const top=el('div','set-top');top.append(el('span','set-name',g.name),el('i','bi bi-chevron-right'));
+        const words=g.items.filter(i=>i.type!=='sentence').length,sents=g.items.length-words;
+        const meta=el('div','set-meta');meta.append(el('span','',g.items.length+' รายการ'+(words?' · คำศัพท์ '+words:'')+(sents?' · ประโยค '+sents:'')));
+        if(learning){const practiced=g.items.filter(it=>memoryMap.has(it.id)).length;const pct=Math.round(practiced/g.items.length*100);const track=el('span','lib-track');const fill=el('span','lib-fill');fill.style.display='block';fill.style.width=pct+'%';track.append(fill);meta.append(track,el('span','',pct+'%'));}
+        a.append(top,meta);return a;
       }
 
       function storyCard(s) {
-        const a = el('a', 'card-box setcard');
+        const a = el('a', 'lesson-set-row');
         a.href = '#story=' + encodeURIComponent(s.id);
 
         const top = el('div', 'set-top');
@@ -984,10 +1001,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const excerpt = el('p', 'story-excerpt hanzi', s.hanzi || '');
         excerpt.lang = 'zh-CN';
 
-        a.append(top, meta, excerpt);
-        const date = s.createdAt ? fmtDate(s.createdAt) : '';
-        if (date) a.append(el('p', 'set-date', 'เพิ่มเมื่อ ' + date));
-        decorateCard(a,s.id,s.type==='dialogue'?'聊':'读');
+        a.append(top, meta);
         return a;
       }
 
@@ -1003,7 +1017,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       function breakdownPanel(it){
         const words=window.PjeeSentence.parts(it);if(it.type!=='sentence'||!words.length)return null;
         const d=el('details','sb-panel');d.open=false;d.append(el('summary','',`แยกคำศัพท์ให้จำง่ายๆ · ${words.length} คำ`));const tools=el('div','sb-actions d-flex flex-wrap gap-2');for(const [cls,label] of [['sb-pinyin','พินอิน'],['sb-thai','คำอ่าน'],['sb-meaning','ความหมาย']]){const t=el('button','btn btn-sm btn-outline-success',label);t.type='button';t.setAttribute('aria-pressed','true');t.onclick=()=>{const hide=d.classList.toggle('sb-hide-'+cls);t.setAttribute('aria-pressed',String(!hide));};tools.append(t);}d.append(tools);
-        for(const w of words){const row=el('div','sb-row'),left=el('div');left.append(el('div','sb-hanzi',w.hanzi),el('div','sb-pinyin',w.pinyin),el('div','sb-thai',w.thaiReading));row.append(left,el('div','sb-meaning',w.meaning));if(canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟัง '+w.hanzi);b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(w.hanzi);row.append(b);}d.append(row);}
+        for(const w of words){const row=el('div','sb-row'),left=el('div');left.append(el('div','sb-hanzi',w.hanzi),el('div','sb-pinyin',w.pinyin),el('div','sb-thai',w.thaiReading));row.append(left,el('div','sb-meaning',w.meaning));if(canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟัง '+w.hanzi);b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(w.hanzi,left.querySelector('.sb-hanzi'),b);row.append(b);}d.append(row);}
         const actions=el('div','sb-actions');const b=el('button','btn btn-sm btn-outline-success','เพิ่มคำศัพท์ย่อยลงชุดนี้');b.type='button';b.onclick=()=>{const items=read(KEY_ITEMS),parent=items.find(x=>x.id===it.id);if(!parent)return;const seen=new Set(items.filter(x=>x.setId===parent.setId&&x.type==='word').map(x=>x.hanzi));const fresh=[];for(const w of words){if(seen.has(w.hanzi))continue;seen.add(w.hanzi);fresh.push({...w,type:'word',id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2)+fresh.length,setId:parent.setId,createdAt:new Date().toISOString()});}if(!fresh.length){alert('คำศัพท์ย่อยอยู่ในชุดนี้แล้ว');return;}if(!confirm('เพิ่ม '+fresh.length+' คำศัพท์ใหม่ลงในชุดนี้?'))return;if(!write(KEY_ITEMS,items.concat(fresh))){alert('บันทึกไม่สำเร็จ');return;}render();};actions.append(b);d.append(actions);return d;
       }
       function itemCard(it, setLabel) {
@@ -1014,7 +1028,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const top = el('div', 'item-top');
         const h = el('p', 'item-hanzi', it.hanzi);
         h.lang = 'zh-CN';
-        top.append(h, el('span', 'item-badge', isSentence ? 'ประโยค' : 'คำศัพท์'));if(isSentence&&canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟังประโยค');b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(it.hanzi);top.append(b);}
+        top.append(h, el('span', 'item-badge', isSentence ? 'ประโยค' : 'คำศัพท์'));if(canSpeak){const b=el('button','sb-audio');b.type='button';b.setAttribute('aria-label','ฟังเสียงภาษาจีน');b.innerHTML='<i class="bi bi-volume-up"></i>';b.onclick=()=>speak(it.hanzi,h,b);top.append(b);}
 
         const foot = el('div', 'item-foot');
         const actions = el('div', 'item-actions');
@@ -1025,7 +1039,6 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
           return b;
         };
         actions.append(favButton(it));
-        if (canSpeak) actions.append(mk('speak', 'bi-volume-up', 'ฟังเสียง'));
         actions.append(mk('edit', 'bi-pencil', 'แก้ไข'), mk('del', 'bi-trash3', 'ลบ'));
         makeEyeActions(actions);
         foot.append(el('span', 'item-cat', setLabel ? 'ชุด: ' + setLabel : ''), actions);
@@ -1115,7 +1128,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
             wrap.append(answer);
           });
         });
-        if(canSpeak) wrap.querySelectorAll('.lesson-chat-bubble').forEach(b=>{const btn=el('button','icon-btn');btn.type='button';btn.setAttribute('aria-label','ฟังเสียง');btn.innerHTML='<i class="bi bi-volume-up"></i>';btn.addEventListener('click',()=>speak(b.querySelector('.lesson-chat-hanzi').textContent));b.querySelector('.lesson-chat-name').append(btn);});
+        if(canSpeak) wrap.querySelectorAll('.lesson-chat-bubble').forEach(b=>{const btn=el('button','icon-btn');btn.type='button';btn.setAttribute('aria-label','ฟังเสียง');btn.innerHTML='<i class="bi bi-volume-up"></i>';btn.addEventListener('click',()=>speak(b.querySelector('.lesson-chat-hanzi').textContent,b.querySelector('.lesson-chat-hanzi'),btn));b.querySelector('.lesson-chat-name').append(btn);});
         return [wrap];
       }
       function storyDetailNodes(s) {
@@ -1139,27 +1152,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         card.append(hanziP);
 
         let speakBtn = null;
-        if (canSpeak) {
-          card.append(el('p', 'field-label mt-3 mb-1', 'ความเร็วเสียง'));
-          const speedRow = el('div', 'speed-row');
-          RATE_LEVELS.forEach((r, i) => {
-            const b = el('button', 'speed-btn' + (r === getRate() ? ' active' : ''));
-            b.type = 'button';
-            b.innerHTML = `${RATE_LABELS[i]}<span class="x">${r}x</span>`;
-            b.addEventListener('click', () => {
-              setRate(r);
-              speedRow.querySelectorAll('.speed-btn').forEach(x => x.classList.remove('active'));
-              b.classList.add('active');
-            });
-            speedRow.append(b);
-          });
-          card.append(speedRow);
-
-          speakBtn = el('button', 'btn-ghost w-100 justify-content-center mt-3');
-          speakBtn.type = 'button';
-          speakBtn.innerHTML = '<i class="bi bi-volume-up"></i> ฟังเสียงทั้งเรื่อง';
-          card.append(speakBtn);
-        }
+        if(canSpeak){speakBtn=el('button','btn-ghost w-100 justify-content-center mt-3');speakBtn.type='button';speakBtn.innerHTML='<i class="bi bi-volume-up"></i> ฟังเสียงทั้งเรื่อง';card.append(speakBtn);}
         out.push(card);
 
         // การ์ดพินอิน / คำอ่านไทย: แยกเป็น span ต่อช่วงเมื่อไฮไลต์ตามกันได้ ไม่งั้นแสดงเป็นข้อความธรรมดา
@@ -1189,33 +1182,9 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         }
 
         // ปุ่มฟังเสียงทั้งเรื่อง: อ่านออกเสียงแล้วไฮไลต์อักษรจีน/พินอิน/คำอ่านไทย ตามช่วงที่อ่านถึง
-        if (speakBtn) {
-          const clearHl = () => { hanziSpans.forEach(x => x.classList.remove('seg-hl')); pinyinSpans.forEach(x => x.classList.remove('seg-hl')); thaiSpans.forEach(x => x.classList.remove('seg-hl')); };
-          speakBtn.addEventListener('click', () => {
-            speechSynthesis.cancel();
-            clearHl();
-            if (!hanziFull.trim()) return;
-            const u = new SpeechSynthesisUtterance(hanziFull);
-            u.lang = 'zh-CN';
-            u.rate = getRate();
-            let curIdx = -1;
-            u.onboundary = ev => {
-              if (typeof ev.charIndex !== 'number' || !hanziSegs.length) return;
-              let idx = hanziSegs.findIndex(seg => ev.charIndex >= seg.start && ev.charIndex < seg.end);
-              if (idx < 0) idx = hanziSegs.length - 1;
-              if (idx === curIdx) return;
-              curIdx = idx;
-              clearHl();
-              if (hanziSpans[idx]) hanziSpans[idx].classList.add('seg-hl');
-              if (syncPinyin && pinyinSpans[idx]) pinyinSpans[idx].classList.add('seg-hl');
-              if (syncThai && thaiSpans[idx]) thaiSpans[idx].classList.add('seg-hl');
-            };
-            const stop = () => { speakBtn.classList.remove('playing'); clearHl(); };
-            u.onstart = () => speakBtn.classList.add('playing');
-            u.onend = stop;
-            u.onerror = stop;
-            speechSynthesis.speak(u);
-          });
+        if(speakBtn){
+          const related=[...pinyinSpans,...thaiSpans];const clear=()=>related.forEach(x=>x.classList.remove('seg-hl'));
+          speakBtn.addEventListener('click',()=>speak(hanziP.textContent,hanziP,speakBtn,{clear,start:()=>related.forEach(x=>x.classList.add('seg-hl')),boundary:index=>{clear();const i=hanziSegs.findIndex(x=>index>=x.start&&index<x.end);if(i>=0){pinyinSpans[i]?.classList.add('seg-hl');thaiSpans[i]?.classList.add('seg-hl');}}}));
         }
 
         return out;
@@ -1234,7 +1203,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       /* ----- แสดงผลตามมุมมองปัจจุบัน ----- */
       function render() {
         document.querySelectorAll('.head-eye').forEach(closeEye);
-        if (canSpeak) speechSynthesis.cancel();   // เปลี่ยนมุมมองแล้วให้หยุดเสียงที่กำลังอ่านอยู่
+        stopSpeech();
         const { groups, total } = buildGroups();
         const { stories, total: totalStories } = buildStories();
         let route = parseRoute();
@@ -1281,19 +1250,23 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const q = state.q.trim();
         $('v2Sets').textContent=groups.length; $('v2Items').textContent=total; $('v2Stories').textContent=totalStories;
         const wordsView=route.mode==='set'||(route.mode==='overview'&&route.tab==='words');
+        const overviewWords=route.mode==='overview'&&route.tab==='words';
+        $('categoryTools').hidden=!overviewWords;populateCategories(groups);
+        $('lessonAudio').hidden=!canSpeak;$('lessonRate').value=String(getRate());
+        const visibleGroups=groups.filter(g=>categoryMatches(g,state.category));
         updateLibrary(groups,route); $('libFilter').hidden=!wordsView||!total; $('libMemory').disabled=!learning;if(!learning){state.memory='all';$('libMemory').value='all';}
         if(setMatch)$('libSetProgress').replaceChildren(progress(setMatch.items));
         $('v2Controls').classList.toggle('d-none',route.mode==='story');
         $('favOnly').classList.toggle('d-none',!wordsView); $('favOnly').classList.toggle('active',state.fav); $('favOnly').setAttribute('aria-pressed',String(state.fav));
         $('viewToggle').classList.toggle('d-none',!wordsView||!(route.mode==='set'||q||state.fav||state.memory!=='all'));
-        $('viewToggle').innerHTML=state.view==='card'?'<i class="bi bi-table"></i> ตาราง':'<i class="bi bi-grid"></i> การ์ด';
+        $('viewToggle').innerHTML=state.view==='card'?'<i class="bi bi-table"></i> ตาราง':'<i class="bi bi-list-ul"></i> รายการ';
         $('readingTools').classList.toggle('d-none',route.mode!=='story');
         $('playDialogue').classList.toggle('d-none',storyMatch?.type!=='dialogue');
         if(storyMatch?.type==='dialogue') $('playDialogue').href='game.html?mode=talk&scope='+encodeURIComponent(storyMatch.id);
         if(setMatch) $('playSet').href='game.html?mode=quiz&scope='+encodeURIComponent(setMatch.id);
-        $('list').classList.toggle('library-grid',route.mode==='overview'&&route.tab==='words'&&!q&&!state.fav&&state.memory==='all');
+        $('list').classList.remove('library-grid');
         const favs=favorites();
-        const listKey=JSON.stringify([viewKey,q,state.type,state.fav,state.sort,state.view,state.memory]);
+        const listKey=JSON.stringify([viewKey,q,state.type,state.fav,state.sort,state.view,state.memory,state.category]);
         if(listKey!==wordListKey){wordLimit=50;wordListKey=listKey;}
         wordListTotal=0;
         let nodes = [];
@@ -1323,13 +1296,13 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         } else if (q || state.fav || state.memory!=='all') {
           // ----- มุมมองรวม: ค้นหาข้ามทุกชุดคำศัพท์ -----
           const srows = [];
-          groups.forEach(g => g.items.forEach(i => { if (matchQ(i, g.name) && memoryMatches(i) && (!state.fav || favs.has(i.id))) srows.push({ it: i, setLabel: g.name }); }));
+          visibleGroups.forEach(g => g.items.forEach(i => { if (matchQ(i, g.name) && memoryMatches(i) && (!state.fav || favs.has(i.id))) srows.push({ it: i, setLabel: g.name }); }));
           nodes = wordNodes(sorted(srows.map(r=>({...r,createdAt:r.it.createdAt})),r=>r.it.hanzi,()=>1),true);
           $('ovSub').textContent = `พบ ${srows.length} รายการ`;
         } else {
           // ----- มุมมองรวม: ชุดคำศัพท์ -----
-          nodes = sorted(groups,g=>g.name,g=>g.items.length).map(setCard);
-          $('ovSub').textContent = total === 0 ? '' : `${groups.length} ชุด รวม ${total} รายการ`;
+          nodes = sorted(visibleGroups,g=>g.name,g=>g.items.length).map(setCard);
+          $('ovSub').textContent = total === 0 ? '' : `${visibleGroups.length} ชุด รวม ${visibleGroups.reduce((n,g)=>n+g.items.length,0)} รายการ`;
         }
 
         $('list').replaceChildren(...nodes); readingDisplay();
@@ -1360,6 +1333,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
       }
 
       /* ----- ค้นหา / กรอง / สลับแท็บ ----- */
+      $('lessonCategory').addEventListener('change',e=>{state.category=e.target.value;render();});
       $('libMemory').addEventListener('change',e=>{state.memory=e.target.value;render();});
       $('moreWords').addEventListener('click',()=>{wordLimit+=50;render();});
       $('v2Sort').addEventListener('change',e=>{state.sort=e.target.value;render();});
@@ -1400,7 +1374,7 @@ window.addEventListener('pageshow',window.pjeePruneHistory);
         const it = read(KEY_ITEMS).find(x => x.id === id);
         if (!it) return;
         if (btn.dataset.act === 'fav') {const f=favorites();if(f.has(id))f.delete(id);else f.add(id);if(!write(KEY_FAV,[...f])){alert('บันทึกคำโปรดไม่สำเร็จ');return;}render();return;}
-        if (btn.dataset.act === 'speak') speak(it.hanzi);
+        if (btn.dataset.act === 'speak') speak(it.hanzi,btn.closest('[data-id]').querySelector('.item-hanzi,.wt-hanzi'),btn);
         if (btn.dataset.act === 'edit') openEdit(it);
         if (btn.dataset.act === 'del') {
           askConfirm('ลบรายการนี้?', '“', it.hanzi, '” จะถูกลบออกจากชุด พร้อมประวัติรอบที่ตรวจพบว่าเกี่ยวข้อง และกู้คืนไม่ได้', true, () => deleteItem(id));
